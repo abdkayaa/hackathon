@@ -124,7 +124,7 @@ mvp/
 ├── data/
 │   ├── research/            # Doğrulanmış eser künyeleri (kaynaklı)
 │   └── content/             # Beş adımlı ders içerikleri
-├── tests/                   # 517 test (59 dosya)
+├── tests/                   # 523 test (61 dosya)
 └── docs/
     ├── KARARLAR.md          # PDF'teki belirsizliklerin çözümü (10 madde)
     ├── API.md               # Uç referansı, alan şemaları, hata kodları

@@ -139,6 +139,11 @@ def main() -> int:
             foto = True
         kayit = {"id": aid, "ad": tr_baslik(e["ad"]), "il": e["il"], "ilce": ilce, "tur": tur(e["ad"]),
                  "kaynak": kaynak, "foto": foto}
+        # konya-konut tek eser değil: Konya II. Cilt s. 292-333'teki 42 sayfalık
+        # "Konut" bölümü. Kart adı bunu söylesin (çocuk/veli yanılmasın).
+        if aid == "konya-konut":
+            kayit["ad"] = "Konut bölümü (42 sayfa)"
+            kayit["tur"] = "Bölüm"
         if e["klasor"] in klasor_ders:
             kayit["ders"] = klasor_ders[e["klasor"]]
         liste.append(kayit)

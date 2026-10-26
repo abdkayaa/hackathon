@@ -123,7 +123,7 @@ zamana göre öğrenme (ana yolu dağıtıyor) · kombo/ses/titreşim/konfeti (s
 8. **Doküman sayıları tutarsız** (README/DURUM/VERI/UI-DEVIR/API farklı test-ders sayıları
    veriyordu) — bu belge ve güncellenen `DURUM.md`/`VERI.md`/`plan/EKSIKLER.md` ile
    hizalanmaya başlandı; teslim öncesi tüm sayılar 57/57/228/303/633 ile eşlenmeli.
-   (26 Ekim: **59 dosya / 517 test**.)
+   (26 Ekim: **61 dosya / 523 test**.)
 
 ## 8. Final demo (7–8 Kasım) öncelikleri
 

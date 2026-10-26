@@ -35,6 +35,8 @@ Takım planından ([docs/plan/ILERLEYIS.md](https://github.com/BatuhanbasSwe/KOK
 - [x] **Keşfet üç kapıya indi.** Harita · Keşif rotası · Meraklısına arşivi; "Zaman tüneli" ve "Hâlâ yaşıyor" ana merkezden kaldırıldı (bilgi ders içi rozetlerde).
 - [x] **Canlı yarışma çocuk akışından çıktı.** Bugün mozaiği ve yetişkin gezinmesindeki bağlantılar kaldırıldı; kod/rotalar ileride gerekirse diye duruyor, demo/pitch'te gösterilmiyor.
 
+- [x] **39 bozuk arşiv özeti düzeltildi.** `ozet.ts` artık baştaki eser başlığı + İngilizce ad satırını ve yarım kalmış gövde parçasını atlıyor; 633/633 özet dolu, ≤260 karakter, büyük harfle başlıyor ve İngilizce başlık taşımıyor. Test: `tests/arsiv-ozet-toplu.test.ts`, `tests/ozet.test.ts`.
+- [x] **13 dersin resmî künyesi tamamlandı.** Arşivdeki cilt+sayfa künyeleri ders verisine eklendi (11 doğrudan + 2 Yeşil külliye kaydı) → resmî künye **55/57**; eksik 2 çeşme arşivde yok. `konya-konut` kartı "Konut bölümü (42 sayfa)" olarak etiketlendi. Test: `tests/veri-duzeltme.test.ts`.
 - [x] **Canlı yayın güncellendi (26 Ekim).** https://kokavi-one.vercel.app — `/api/eserler` 57, `/api/dersler` 57, `/api/yol` 3 şehir / 5 ünite; yeni istemci paketinde "Tahta modu" var, `POST /api/sor` kapalı (404).
 
 ## 24 Ekim — çocuk metni, yayın ve PDF farkı
@@ -113,7 +115,7 @@ git push -u origin <senin-dalın>         # sonra GitHub'da PR aç ya da main'e 
 
 - Depo: `github.com/BatuhanbasSwe/KOKAVI`. Artık ZIP yok; her şey git üzerinden.
 - Kişisel kopya (24 Ekim, Abdullah): `github.com/abdkayaa/hackathon` — aynı `main` ağacı.
-- Son doğrulama (26 Ekim, `sadelestirme/kostik-kaldir`): **59 test dosyası, 517 test yeşil**, typecheck + build temiz. Yayın: https://kokavi-one.vercel.app (57 eser / 57 ders / 3 şehir / 5 ünite doğrulandı; tahta modu ve sade harita canlıda).
+- Son doğrulama (26 Ekim, `sadelestirme/kostik-kaldir`): **61 test dosyası, 523 test yeşil**, typecheck + build temiz. Yayın: https://kokavi-one.vercel.app (57 eser / 57 ders / 3 şehir / 5 ünite; tahta modu, sade harita ve düzeltilmiş arşiv özetleri canlıda).
 - Kurallar ve dokunulmaması gereken dosyalar: [CLAUDE.md](CLAUDE.md).
 - Tasarım dili: [DESIGN.md](DESIGN.md) · Kararların gerekçeleri: [docs/KARARLAR.md](docs/KARARLAR.md) · API: [docs/API.md](docs/API.md)
 - Tasarım ve özellik planları: [docs/superpowers/specs/](docs/superpowers/specs/) ve [docs/superpowers/plans/](docs/superpowers/plans/)
