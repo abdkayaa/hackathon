@@ -77,14 +77,16 @@ const UST_SEKME: Partial<Record<string, string>> = {
 };
 
 /**
- * Çocuk tarafı sınıf ekranı.
+ * Çocuk tarafı sınıf ekranı — EVDE DEVAM içindir.
+ *
+ * Okulda öğrencilerin telefonu yok/toplanıyor; dersler öğretmenin tahtasında
+ * birlikte işlenir (bkz. `#/tahta/...`). Bu ekran, öğretmenin verdiği kodla
+ * çocuğun aile cihazından sınıfa katılmasını sağlar.
  *
  * `SinifKoduGirisi` sunucudan kodu doğrular; katılım başarılı olunca kodu
  * CİHAZA yazar (`sinifKoduAyarla`). Böylece ders tamamlandığında anonim
- * sayaç kaydı gönderilebilir — PDF Senaryo B: "Sınıf birlikte bir külliyeyi
- * tamamlar."
- *
- * Gizlilik: sunucuya giden tek şey {sınıf kodu, ders kimliği}. Kimlik yok.
+ * sayaç kaydı gönderilebilir. Gizlilik: sunucuya giden tek şey
+ * {sınıf kodu, ders kimliği}; kimlik yok.
  */
 function CocukSinifSayfasi() {
   const { ilerleme, sinifKoduAyarla } = useDurum();
@@ -94,7 +96,8 @@ function CocukSinifSayfasi() {
       <div>
         <h1>Sınıfım</h1>
         <p className="metin-ikincil">
-          Öğretmeninin verdiği kodu gir ve sınıfınla birlikte keşfet.
+          Öğretmeninin verdiği kodla <strong>evde</strong> sınıfına katıl; ders bitirdikçe sınıfın
+          külliyesi büyür. Okulda dersler tahtada birlikte işlenir.
         </p>
       </div>
 
@@ -105,16 +108,6 @@ function CocukSinifSayfasi() {
       )}
 
       <SinifKoduGirisi onKatildi={sinifKoduAyarla} />
-
-      <section className="kart canli-davet" aria-labelledby="canli-davet-baslik">
-        <h2 id="canli-davet-baslik">Canlı yarışma</h2>
-        <p className="metin-ikincil">
-          Öğretmenin tahtada bir PIN mi gösteriyor? Sınıfınla aynı anda yarış!
-        </p>
-        <a className="dugme" href="#/canli">
-          Canlı yarışmaya katıl
-        </a>
-      </section>
     </div>
   );
 }
@@ -155,6 +148,7 @@ function Kabuk() {
       'canli-kur': 'Canlı Yarışma Kur',
       'canli-yonet': 'Canlı Yarışma',
       'canli-oyna': 'Canlı Yarışma',
+      tahta: 'Tahta Modu',
       panel: 'Yönetim Paneli',
       'panel-eser': 'Eser Düzenle',
       ders: 'Ders',
@@ -169,13 +163,13 @@ function Kabuk() {
         /* test ortamı */
       }
     }
-    if (rota.ad !== 'ders') anaIcerik.current?.focus();
+    if (rota.ad !== 'ders' && rota.ad !== 'tahta') anaIcerik.current?.focus();
   }, [rota]);
 
   // Alt sayfalar gezinmede ait oldukları sekmeyi seçili gösterir
   // (harita/arşiv → Keşfet, Günün Eseri/yarışma → Bugün, seri → Defter).
   const aktifAd = UST_SEKME[rota.ad] ?? rota.ad;
-  const odakModu = rota.ad === 'ders';
+  const odakModu = rota.ad === 'ders' || rota.ad === 'tahta';
 
   return (
     <>
@@ -300,6 +294,9 @@ function Kabuk() {
         {rota.ad === 'panel' && <KorumaliPanel />}
         {rota.ad === 'panel-eser' && <KorumaliPanel eserId={rota.eserId} />}
         {rota.ad === 'ders' && <DersSayfasi dersId={rota.dersId} />}
+        {rota.ad === 'tahta' && (
+          <DersSayfasi dersId={rota.dersId} tahtaSinifKodu={rota.kod} />
+        )}
         {rota.ad === 'bulunamadi' && (
           <div className="kart yigin">
             <h1>Sayfa bulunamadı</h1>

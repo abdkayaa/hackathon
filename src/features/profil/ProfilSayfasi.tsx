@@ -21,7 +21,6 @@ import './profil.css';
 
 const YETISKIN_GEZINME = [
   { yol: 'ogretmen', etiket: 'Öğretmen paneli' },
-  { yol: 'canli/kur', etiket: 'Canlı yarışma kur' },
   { yol: 'panel', etiket: 'İçerik yönetimi' },
 ] as const;
 
@@ -40,8 +39,8 @@ export function ProfilSayfasi() {
     { href: '#/seri', etiket: 'Seri takvimi', alt: 'Hangi günler keşfettin?', Ikon: IkonTakvim },
     {
       href: '#/sinif',
-      etiket: 'Sınıfım',
-      alt: ilerleme.sinifKodu ? `${ilerleme.sinifKodu} kodlu sınıf` : 'Sınıf koduyla katıl',
+      etiket: 'Sınıfım (evde katıl)',
+      alt: ilerleme.sinifKodu ? `${ilerleme.sinifKodu} kodlu sınıf` : 'Öğretmenin verdiği kodla evde devam et',
       Ikon: IkonSinif,
     },
   ];

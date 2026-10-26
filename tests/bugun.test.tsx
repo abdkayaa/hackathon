@@ -77,9 +77,12 @@ describe('Bugün ekranı', () => {
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'));
     expect(hedefler).toEqual(
-      expect.arrayContaining(['#/seri', '#/gunun-eseri', '#/hayrat-akar', '#/canli', '#/sinif']),
+      expect.arrayContaining(['#/seri', '#/gunun-eseri', '#/hayrat-akar']),
     );
     expect(within(mozaik).getByRole('link', { name: /günlük seri/i })).toHaveTextContent('0');
+    // Canlı yarışma ve sınıf kodu okul akışından kaldırıldı.
+    expect(hedefler).not.toContain('#/canli');
+    expect(hedefler).not.toContain('#/sinif');
     // Hatalarımı çalış yalnızca bekleyen soru varsa
     expect(hedefler).not.toContain('#/hatalar');
   });

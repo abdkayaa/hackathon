@@ -27,6 +27,14 @@ Takım planından ([docs/plan/ILERLEYIS.md](https://github.com/BatuhanbasSwe/KOK
 - [x] **Yayın DB'si ve API paketi yenilendi (24 Ekim).** `npm run seed` → 57 eser / 57 ders / 303 fotoğraf → `npm run pgdata:dump` → `deploy/pgdata.tgz` (4,8 MB) → `npm run build:vercel` → `api/index.mjs`. Uçtan uca doğrulandı: `/api/eserler` 57, `/api/dersler` 57, `/api/yol` 3 şehir / 5 ünite, `cache-control: no-store`, CORS kapalı. Prosedür: [docs/PDF-ENTEGRASYON.md](docs/PDF-ENTEGRASYON.md) §Yayın paketini yenileme.
   - [x] **Push + Vercel yayını (24 Ekim).** `main` push edildi (`3434fd1`) ve yeni Vercel projesi `kokavi`'ye yayın yapıldı: **https://kokavi-one.vercel.app**. Canlı doğrulandı: `/api/eserler` 57, `/api/dersler` 57, `/api/yol` 3 şehir / 5 ünite, `cache-control: no-store`, yabancı Origin'e CORS başlığı yok, `/arsiv/liste.json` 633. (Eski `kokavi.vercel.app` başka hesapta ve eski 25 eserlik sürümü gösteriyor.)
 
+## 26 Ekim — ürün sadeleştirmesi (10-12 yaş odağı)
+
+- [x] **Köstik kaynaklı soru-cevap kaldırıldı.** PDF'te beyan edilmediği için istemci sohbeti, `POST /api/sor`, korpus ve testleri repodan çıkarıldı; mascot Köstik kaldı.
+- [x] **Tahta modu (okul, tek cihaz).** Öğretmen panelindeki sınıf detayında her ders için "Tahtada aç" bağlantısı var (`#/tahta/<kod>/<dersId>`); büyük yazılı sunum açar, ders bitince `POST /api/sinif/tamamla` ile sınıf külliyesine işlenir. Öğrenci telefonu gerekmez; sınıf kodu yalnızca **evde devam** için (Profil → Sınıfım). Test: `tests/tahta-rota.test.ts`.
+- [x] **Harita sadeleşti.** Harita listesinde yalnızca ad + tür/ilçe/yıl + defter rozeti var; tarihçe, İngilizce metin, galeri, sergiler ve "Vakıf ağı" bloğu kaldırıldı. Uzun metinler Meraklısına arşivinde (yetişkin) kalır. Test: `tests/eser-satiri-ozet.test.tsx`.
+- [x] **Keşfet üç kapıya indi.** Harita · Keşif rotası · Meraklısına arşivi; "Zaman tüneli" ve "Hâlâ yaşıyor" ana merkezden kaldırıldı (bilgi ders içi rozetlerde).
+- [x] **Canlı yarışma çocuk akışından çıktı.** Bugün mozaiği ve yetişkin gezinmesindeki bağlantılar kaldırıldı; kod/rotalar ileride gerekirse diye duruyor, demo/pitch'te gösterilmiyor.
+
 ## 24 Ekim — çocuk metni, yayın ve PDF farkı
 
 - [x] **Arşiv/Keşfet çocuk metni düzeltmesi.** Uzun envanter paragrafları (medyan ~2.300, en uzun ~111.000 karakter) çocuk arayüzünden kaldırıldı: `src/features/arsiv/ozet.ts` ilk 2 cümle / en fazla 260 karakterlik özet üretir, İngilizce çeviri paragraflarını ayıklar; tam Türkçe metin "Büyükler için kaynak metni" altında katlanır. Arşiv kartlarında "Dersi var" yıldızı, derssiz eserlerde "Dersi yok · yalnızca keşif" notu var. Harita tarihçesi de kısa özete indirildi. Test: `tests/ozet.test.ts`, `tests/arsiv-cocuk-metni.test.tsx`, `tests/eser-satiri-ozet.test.tsx`.
@@ -39,7 +47,7 @@ Takım planından ([docs/plan/ILERLEYIS.md](https://github.com/BatuhanbasSwe/KOK
 Aykuutt'un tespitleri (`pdf-eksikleri-ve-guvenlıkuyarıları` dalı).
 
 - [ ] **Bursa eser sayısı.** Başvuruda 80 eser hedefleniyor; veride şu an 33 eser var. ⏳ Vakıf Katılım PDF'lerine bağlı.
-- [ ] **Sınıfça külliye akışı.** Sınıfın külliyeyi birlikte tamamlaması ve Vakıf Röntgeni'ni beraber görmesi henüz yok.
+- [ ] **Sınıfça külliye hedefi.** Tahta modu sınıf sayacını artırıyor (26 Ekim); ortak hedef çubuğu ve sınıfça Röntgen ekranı hâlâ eksik.
 - [ ] **Vakfiye arşiv numaraları.** 57 eserin 13'ünde `arsivNo` alanı dolu; bunların 7'si "numara bulunamadı" notu → **gerçek referans 6/57** (Konya 3 · Hatay 3). ⏳ Kaynağa bağlı; numara uydurulmaz.
 - [x] **npm audit uyarıları.** Yukarıdaki Aşama 1 maddesiyle kapandı.
 
@@ -75,8 +83,8 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 ## Açık işler ve bekleyenler
 
 - [ ] **Sahada mührü telefonda denemek.** Konum yalnızca https üzerinde çalışır; Vercel sürümünde denenmeli.
-- [ ] **Sınıf akışını tahta moduna çevirmek.** Okullarda 10-12 yaşın telefonu yok/toplanıyor; "öğretmen sınıf kodunu açar, sınıf birlikte külliyeyi tamamlar" akışı öğretmenin tahta/tek cihazı üzerinden yürümeli. Öğrenci kodu yalnızca evde devam için opsiyonel. Karar bekliyor.
-- [ ] **Harita/Keşfet sadeleştirmesi.** Haritada yalnızca "eser Türkiye'nin neresinde" + ad/tür/ilçe/yıl; uzun tarihçe, İngilizce metin, galeri ve sergiler harita listesinden çıkmalı (arşivde yetişkin görünümünde kalır). Karar bekliyor.
+- [x] **Sınıf akışı tahta moduna çevrildi (26 Ekim).** Dersler öğretmenin tek cihazında; öğrenci kodu yalnızca evde devam için.
+- [x] **Harita/Keşfet sadeleştirmesi (26 Ekim).** Harita = konum; uzun metinler arşivde.
 - [ ] **PDF'lerden resmi içerik aktarmak.** Vakıf Katılım PDF'lerindeki metin ve görseller `data/` dosyalarına aktarılacak. Eser listesi yalnızca PDF'teki eserlerle sınırlanacak.
 - [ ] **Admin ve öğretmen paneli.** Şu an `#/panel` ve `#/ogretmen` rotaları var ve Profil'den açılıyor. Ayrı giriş noktası (`/admin`, `/ogretmen`) isteniyor mu? Takım karar verecek.
 - [ ] **Arşiv eserlerine konum.** Haritada fotoğraflı işaret yalnızca 57 ders eserinde var; arşivdeki diğer eserlerin (`public/arsiv/liste.json`) koordinatı yok. Bu ilçeler haritada "· arşiv" balonuyla gösteriliyor. Koordinatlar Vakıf Katılım PDF'lerinden ya da OpenStreetMap'ten kaynaklı eklenebilir.
@@ -103,7 +111,7 @@ git push -u origin <senin-dalın>         # sonra GitHub'da PR aç ya da main'e 
 
 - Depo: `github.com/BatuhanbasSwe/KOKAVI`. Artık ZIP yok; her şey git üzerinden.
 - Kişisel kopya (24 Ekim, Abdullah): `github.com/abdkayaa/hackathon` — aynı `main` ağacı.
-- Son doğrulama (26 Ekim, `sadelestirme/kostik-kaldir`): **59 test dosyası, 518 test yeşil**, typecheck + test + build temiz. Yayın: https://kokavi-one.vercel.app (57 eser / 57 ders / 3 şehir / 5 ünite doğrulandı).
+- Son doğrulama (26 Ekim, `sadelestirme/kostik-kaldir`): **59 test dosyası, 517 test yeşil**, typecheck + build temiz. Yayın (henüz güncellenmemiş): https://kokavi-one.vercel.app (57 eser / 57 ders / 3 şehir / 5 ünite doğrulandı).
 - Kurallar ve dokunulmaması gereken dosyalar: [CLAUDE.md](CLAUDE.md).
 - Tasarım dili: [DESIGN.md](DESIGN.md) · Kararların gerekçeleri: [docs/KARARLAR.md](docs/KARARLAR.md) · API: [docs/API.md](docs/API.md)
 - Tasarım ve özellik planları: [docs/superpowers/specs/](docs/superpowers/specs/) ve [docs/superpowers/plans/](docs/superpowers/plans/)

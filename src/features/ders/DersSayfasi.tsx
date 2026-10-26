@@ -44,9 +44,15 @@ export interface TekrarGorevi {
 
 interface Props {
   dersId: string;
+  /**
+   * Tahta modu: öğretmenin sınıfla birlikte tek cihazdan işlediği ders.
+   * Ders bitince ilerleme çocuk profilinde değil, sınıf külliyesinde sayılır.
+   */
+  tahtaSinifKodu?: string;
 }
 
-export function DersSayfasi({ dersId }: Props) {
+export function DersSayfasi({ dersId, tahtaSinifKodu }: Props) {
+  const tahtaMi = Boolean(tahtaSinifKodu);
   const { dersTamamla, ayarlar, ilerleme, tekrar, tekrarTakvimeEkle, tekrarSonucu, carsi, ipucuKullan } =
     useDurum();
 
@@ -99,7 +105,10 @@ export function DersSayfasi({ dersId }: Props) {
 
         // Vadesi gelen bir tekrar varsa önceki dersten bir egzersiz getirilir.
         // Hata olursa ders tekrarsız devam eder — tekrar asla akışı kilitlemez.
-        const vadeli = vadesiGelenler(tekrarRef.current, gunMetni(new Date()), dersId)[0];
+        // Tahta modunda tekrar sorulmaz: sınıf dersinin akışı sade kalmalı.
+        const vadeli = tahtaMi
+          ? undefined
+          : vadesiGelenler(tekrarRef.current, gunMetni(new Date()), dersId)[0];
         if (vadeli) {
           void api
             .ders(vadeli.dersId)
@@ -143,7 +152,7 @@ export function DersSayfasi({ dersId }: Props) {
     return () => {
       iptal = true;
     };
-  }, [dersId, denemeSayisi]);
+  }, [dersId, denemeSayisi, tahtaMi]);
 
   // PDF/erişilebilirlik: sayfa başlığı ekran okuyucu ve sekme için ayarlanır.
   useEffect(() => {
@@ -201,14 +210,26 @@ export function DersSayfasi({ dersId }: Props) {
     [tekrarGorevi, tekrarSonucu],
   );
 
-  /** PDF: "Kâşif Defteri dolar" — ilerleme cihazda tutulur, sunucuya gitmez. */
+  /** PDF: "Kaşif Defteri dolar" — ilerleme cihazda tutulur, sunucuya gitmez. */
   const dersiBitir = useCallback(() => {
     if (!ders) return;
+    // Tahta modu: çocuk profili yazılmaz; ders sınıf külliyesine işlenir.
+    if (tahtaSinifKodu) {
+      void fetch('/api/sinif/tamamla', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ kod: tahtaSinifKodu, dersId: ders.id }),
+      }).catch(() => {
+        /* çevrimdışı: sınıf sayacı sonra güncellenir, akış kilitlenmez */
+      });
+      setBitti({ yeni: true });
+      return;
+    }
     const yeni = !ilerleme.tamamlananDersler.includes(ders.id);
     dersTamamla(ders.id, ders.eserId);
     tekrarTakvimeEkle(ders.id, eser?.ad ?? ders.eser?.ad ?? 'Bu eser');
     setBitti({ yeni });
-  }, [ders, dersTamamla, eser, ilerleme.tamamlananDersler, tekrarTakvimeEkle]);
+  }, [ders, dersTamamla, eser, ilerleme.tamamlananDersler, tekrarTakvimeEkle, tahtaSinifKodu]);
 
   // --- Görünüm --------------------------------------------------------------
   adimRef.current = adim;
@@ -222,9 +243,11 @@ export function DersSayfasi({ dersId }: Props) {
       ? `${adim}/${ADIMLAR.length} ${bilgi.ad} — Egzersiz ${egzersizSirasi + 1}/${toplamEgzersiz}`
       : `${adim}/${ADIMLAR.length} ${bilgi.ad} — ${bilgi.aciklama}`;
 
+  const sayfaSinifi = tahtaMi ? 'ders-sayfa ders-sayfa--tahta' : 'ders-sayfa';
+
   if (yukleniyor) {
     return (
-      <div className="ders-sayfa">
+      <div className={sayfaSinifi}>
         <p className="bildirim bildirim--bilgi" role="status">
           Ders yükleniyor…
         </p>
@@ -234,7 +257,7 @@ export function DersSayfasi({ dersId }: Props) {
 
   if (hata || !ders) {
     return (
-      <div className="ders-sayfa">
+      <div className={sayfaSinifi}>
         <div className="kart yigin ders-hata">
           <h1 className="ders-baslik">Ders açılamadı</h1>
           <p className="bildirim bildirim--hata" role="alert">
@@ -255,30 +278,42 @@ export function DersSayfasi({ dersId }: Props) {
 
   if (bitti) {
     return (
-      <div className="ders-sayfa">
+      <div className={sayfaSinifi}>
         <DersSonu
           eserAdi={dersBasligi}
           eserTur={eser?.tur ?? ders.eser?.tur ?? null}
           eserSehir={eser?.ilce ?? null}
           kapak={eser?.fotograflar?.[0] ?? null}
-          kazanilanElmas={bitti.yeni ? ELMAS_ODULU : 0}
+          kazanilanElmas={tahtaMi ? 0 : bitti.yeni ? ELMAS_ODULU : 0}
           seriGun={ilerleme.seri.gunSayisi}
           tekrarSonucMetni={tekrarSonucMetni}
-          onDevam={() => git('yol')}
+          tahtaSinifKodu={tahtaSinifKodu}
+          onDevam={() => git(tahtaMi ? 'ogretmen' : 'yol')}
         />
       </div>
     );
   }
 
   return (
-    <div className="ders-sayfa">
+    <div className={sayfaSinifi}>
       {/* Odak modu üst çubuğu: çıkış + ilerleme (Duolingo gibi, başka hiçbir şey yok). */}
       <div className="ders-ustcubuk">
-        <a className="ders-cikis" href="#/yol" aria-label="Dersten çık, öğrenme yoluna dön">
+        <a
+          className="ders-cikis"
+          href={tahtaMi ? '#/ogretmen' : '#/yol'}
+          aria-label={tahtaMi ? 'Tahta modundan çık, öğretmen paneline dön' : 'Dersten çık, öğrenme yoluna dön'}
+        >
           <IkonKapat boyut={26} />
         </a>
         <AdimGostergesi aktifAdim={adim} />
       </div>
+
+      {tahtaMi ? (
+        <p className="ders-tahta-bilgi" role="status">
+          <strong>Tahta modu</strong> · Sınıf {tahtaSinifKodu} · Ders bitince külliyeye işlenir;
+          çocukların telefonu gerekmez.
+        </p>
+      ) : null}
 
       {/* Adım değişimi duyurusu (ekran okuyucu, görünmez). */}
       <p className="sr-only" role="status" aria-live="polite">

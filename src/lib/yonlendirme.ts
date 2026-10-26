@@ -31,6 +31,7 @@ export type Rota =
   | { ad: 'canli-kur' }
   | { ad: 'canli-yonet'; pin: string }
   | { ad: 'canli-oyna'; pin: string }
+  | { ad: 'tahta'; kod: string; dersId: string }
   | { ad: 'ogretmen' }
   | { ad: 'panel' }
   | { ad: 'panel-eser'; eserId: string }
@@ -89,6 +90,14 @@ export function rotayiCoz(hash: string): Rota {
       if (parcalar[1] === 'oyna' && pin) return { ad: 'canli-oyna', pin };
       return { ad: 'canli' };
     }
+    case 'tahta':
+      return parcalar[1] && parcalar[2]
+        ? {
+            ad: 'tahta',
+            kod: decodeURIComponent(parcalar[1]),
+            dersId: decodeURIComponent(parcalar[2]),
+          }
+        : { ad: 'ogretmen' };
     case 'ogretmen':
       return { ad: 'ogretmen' };
     case 'panel':

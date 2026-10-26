@@ -124,8 +124,9 @@ describe('uygulama kabuğu — erişilebilirlik', () => {
     const yetiskin = await screen.findByRole('navigation', { name: /yetişkinler için/i });
     const yetiskinYollari = [...yetiskin.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(yetiskinYollari).toContain('#/ogretmen'); // öğretmen: sınıf oluşturur
-    expect(yetiskinYollari).toContain('#/canli/kur'); // öğretmen: canlı yarışma kurar
     expect(yetiskinYollari).toContain('#/panel'); // yönetici: içerik yönetir
+    // Canlı yarışma kurma demo/panele taşındı; çocuk ve yetişkin gezinmesinde yok.
+    expect(yetiskinYollari).not.toContain('#/canli/kur');
     // Çocuk sınıf ekranına profilden de ulaşır.
     expect(screen.getByRole('link', { name: /sınıfım/i }).getAttribute('href')).toBe('#/sinif');
   });

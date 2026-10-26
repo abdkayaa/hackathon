@@ -38,13 +38,13 @@ async function ihlaller(container: HTMLElement) {
 }
 
 describe('Keşfet', () => {
-  it('harita, arşiv, zaman tüneli ve rota kutucukları; ihlalsiz', async () => {
+  it('harita, rota ve arşiv kutucukları; ihlalsiz', async () => {
     const container = await ac('#/kesfet', /keşfet/i);
     const liste = screen.getByRole('list', { name: /keşif alanları/i });
     const hedefler = within(liste)
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'));
-    expect(hedefler).toEqual(['#/harita', '#/arsiv', '#/zaman-tuneli', '#/kesfet/yasayan', '#/rota']);
+    expect(hedefler).toEqual(['#/harita', '#/rota', '#/arsiv']);
     // Arşiv kutusu çocuk akışını öne çıkarır, envanter ölçeğini korur.
     expect(screen.getByText('Büyükler için · yüzlerce eser')).toBeInTheDocument();
     expect(await ihlaller(container)).toEqual([]);
@@ -79,7 +79,7 @@ describe('Profil', () => {
       within(yetiskin)
         .getAllByRole('link')
         .map((a) => a.getAttribute('href')),
-    ).toEqual(['#/ogretmen', '#/canli/kur', '#/panel']);
+    ).toEqual(['#/ogretmen', '#/panel']);
     expect(await ihlaller(container)).toEqual([]);
   });
 

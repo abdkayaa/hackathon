@@ -24,7 +24,7 @@ demosu yerine geçmez."* → **Canlı, çalışan ürün gösterilecek.**
 | 2:55–3:10 | **Ders sonu kutlaması** (+10 elmas, seri, deftere eklendi) ve **aralıklı tekrar**: sonraki derste "Tekrar zamanı: Yeşilcami dersinden hatırla" sorusu açılır. *"İpucusuz bildikçe 1, 3, 7, 14 gün sonra yeniden sorulur — öğrenilen kalıcı olur."* | Kullanıcı Deneyimi & Anlatı |
 | 3:10–3:25 | **Yönetim paneli:** giriş yapılır, yeni bir eser eklenir (**İngilizce ad + tarihçe dahil**), yayına alınır ve öğrenme yolunda belirdiği gösterilir (**CRUD** — şartname 5.1.1 zorunlu maddesi). | Ürün & Sistem Mimarisi |
 | 3:25–3:35 | **Harita + filtreler:** Bilgi Notu'nun istediği *"şehir ya da eser türüne göre filtreleme"*. "Hatay" seçilir → 12 eser. | Ürün & Sistem Mimarisi |
-| 3:35–3:45 | **Öğretmen paneli:** sınıf kodu oluşturulur, toplu ilerleme gösterilir. *"Bu sayılar kaç öğrenci olduğunu göstermez — kimlik toplamıyoruz."* | Kullanıcı Deneyimi & Anlatı |
+| 3:35–3:45 | **Öğretmen paneli — tahta modu:** sınıf kodu oluşturulur; bir ders "Tahtada aç" ile büyük yazılı sunumda açılır. *"Okulda öğrenci telefonu yok; ders tahtada birlikte işlenir, bitince sınıf külliyesine işlenir."* Sayıların "kaç öğrenci" değil "kaç kez tamamlandı" olduğu söylenir. | Kullanıcı Deneyimi & Anlatı |
 | 3:45–3:55 | **Erişilebilirlik:** yüksek kontrast teması + yazı boyutu + klavye ile gezinme canlı açılır. Gerçek tarayıcıda 22 ekran × 3 temada (koyu, açık, yüksek kontrast) axe-core ile 0 ihlal olduğu belirtilir. | Kullanıcı Deneyimi & Anlatı |
 | 3:55–4:05 | **Gizlilik:** "İlerleme sunucuya hiç gitmiyor" — tarayıcı ağ sekmesi gösterilir, hiçbir kullanıcı verisi gönderilmediği kanıtlanır. | Veri & İçerik Mühendisliği |
 
@@ -54,7 +54,7 @@ sorusunun cevabını üründe görmeli.
 | "Bu bir ChatGPT wrapper'ı mı?" | AI içerik uydurmak için değil, **dağınık veriyi yapılandırmak** için kullanıldı. Her çıktı kaynağa bağlı ve insan kontrolünden geçer. | `data/research/` kaynak künyeleri |
 | "Gelir oranlarını nereden aldınız?" | Belgelendiği yerden; belgelenemeyenlerde uygulama açıkça "belgelenememiştir" der. Oran uydurulmaz. | `docs/KARARLAR.md` §8 |
 | "Çocuk verisini nasıl koruyorsunuz?" | Hiç toplamıyoruz. Mimari olarak: ilerleme sunucuya gitmez, sınıf kodu anonim. | `tests/api.test.ts` gizlilik testi + `tests/guvenlik.test.ts` §10 |
-| "Sınıf özelliği çocukları takip etmiyor mu?" | Hayır. Sunucu yalnızca sayaç tutar: "bu kodla bu ders kaç kez bitti". Kaç farklı öğrenci olduğu **bilinemez** — arayüz de iddia etmez. | `server/repo/sinif.ts` başlığı |
+| "Sınıf özelliği çocukları takip etmiyor mu?" | Hayır. Dersler öğretmenin tahtasında birlikte işlenir; sunucu yalnızca sayaç tutar: "bu kodla bu ders kaç kez bitti". Kaç farklı öğrenci olduğu **bilinemez** — arayüz de iddia etmez. | `server/repo/sinif.ts` başlığı, `SinifDetayi` tahta modu |
 | "Yönetim paneli güvenli mi?" | Tüm uçlar korumalı, parolalar scrypt, oturumlar httpOnly çerezde, kaba kuvvet kilitli. | `tests/guvenlik.test.ts` (67 test) |
 | "Erişilebilirlik gerçekten çalışıyor mu?" | Gerçek tarayıcıda 22 ekran × 3 tema, axe-core ile **0 ihlal**; %160 yazı boyutunda taşma yok. | `tests/erisilebilirlik-denetim.test.tsx`, `tests/erisilebilir-ders-akisi.test.tsx`, `tests/tema-kontrast.test.ts` |
 | "Hangi teknolojiyle yazdınız?" | React+TS PWA, Fastify, PostgreSQL (PGlite), MapLibre. | `README.md` yığın tablosu |

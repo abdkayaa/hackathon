@@ -3,8 +3,9 @@
  *
  * Tek bakışta bugün yapılabilecekler: büyük fotoğraflı "sıradaki ders"
  * kutucuğu, seri, Günün Eseri (bulanık fotoğrafla gizem), Hayrat mı Akar mı,
- * varsa Hatalarımı çalış, Canlı yarışma ve Sınıfım. Yeni kullanıcıya önce
- * Köstik'in tanıtım turu gösterilir.
+ * varsa Hatalarımı çalış. Canlı yarışma ve sınıf kodu okul akışından
+ * kaldırıldı; sınıf dersleri öğretmenin tahtasında işlenir. Yeni kullanıcıya
+ * önce Köstik'in tanıtım turu gösterilir.
  *
  * Erişilebilirlik: her kutucuk tek bir gerçek <a>; fotoğraflar süs (alt="")
  * çünkü eser adı bağlantı metninde yazılıdır. Durum metinle söylenir.
@@ -16,8 +17,6 @@ import {
   IkonAlev,
   IkonDegistir,
   IkonOk,
-  IkonSaat,
-  IkonSinif,
   IkonTekrar,
   IkonYildiz,
 } from '../../app/Ikonlar';
@@ -187,30 +186,6 @@ export function BugunSayfasi() {
             </span>
           </Kutu>
         )}
-
-        <Kutu href="#/canli" sira={sira++} sinif="mozaik__oge--foto">
-          <Foto className="mozaik__foto" src="/gorseller/hatay-kanuni-sultan-suleyman-kervansarayi/k.webp" />
-          <span className="mozaik__karartma" aria-hidden="true" />
-          <span className="mozaik__icerik">
-            <span className="mozaik__simge" aria-hidden="true">
-              <IkonSaat boyut={22} />
-            </span>
-            <span className="mozaik__ad">Canlı yarışma</span>
-            <span className="mozaik__alt">Sınıfınla aynı anda</span>
-          </span>
-        </Kutu>
-
-        <Kutu href="#/sinif" sira={sira++} sinif="mozaik__oge--foto">
-          <Foto className="mozaik__foto" src="/gorseller/karatay-medresesi/k.webp" />
-          <span className="mozaik__karartma" aria-hidden="true" />
-          <span className="mozaik__icerik">
-            <span className="mozaik__simge" aria-hidden="true">
-              <IkonSinif boyut={22} />
-            </span>
-            <span className="mozaik__ad">Sınıfım</span>
-            <span className="mozaik__alt">{ilerleme.sinifKodu ? `Kod ${ilerleme.sinifKodu}` : 'Sınıf koduyla katıl'}</span>
-          </span>
-        </Kutu>
       </ul>
 
       {toplamDers > 0 && (

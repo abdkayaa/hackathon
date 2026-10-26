@@ -83,6 +83,14 @@ export function SinifDetayi({ kod, aktif, onDurumDegisti, onGeri }: SinifDetayiP
       {/* Sayılar okunmadan ÖNCE ne anlama geldiği söylenir. */}
       <GizlilikNotu />
 
+      <div className="kart ogretmen__bolum">
+        <p className="metin-ikincil" style={{ margin: 0 }}>
+          <strong>Okulda telefon yok:</strong> dersi tahtada birlikte işleyin. Aşağıdaki
+          &quot;Tahtada aç&quot; bağlantısı büyük yazılı sunum modunu açar; ders bitince sınıf
+          külliyesine işlenir. Öğrenciler isterse aynı kodla <em>evde</em> devam edebilir.
+        </p>
+      </div>
+
       <CanliBolge tur="durum">
         {durumMesaji ? <p className="bildirim bildirim--basari">{durumMesaji}</p> : null}
       </CanliBolge>
@@ -175,12 +183,13 @@ export function SinifDetayi({ kod, aktif, onDurumDegisti, onGeri }: SinifDetayiP
                 <div className="ogretmen__tablo-kaydirma">
                   <table className="ogretmen__tablo">
                     <caption className="sr-only">
-                      {unite.sehirAdi} · {unite.uniteAdi} — ders tamamlama sayıları
+                      {unite.sehirAdi} · {unite.uniteAdi} — ders tamamlama sayıları ve tahtada açma
                     </caption>
                     <thead>
                       <tr>
                         <th scope="col">Ders</th>
                         <th scope="col">Tamamlama</th>
+                        <th scope="col">Tahtada</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -197,6 +206,17 @@ export function SinifDetayi({ kod, aktif, onDurumDegisti, onGeri }: SinifDetayiP
                                 <strong>{ders.sayi}</strong> kez tamamlandı
                               </>
                             )}
+                          </td>
+                          <td>
+                            <a
+                              className="dugme dugme--kucuk"
+                              href={`#/tahta/${encodeURIComponent(veri.ilerleme.kod)}/${encodeURIComponent(ders.dersId)}`}
+                            >
+                              Tahtada aç
+                              <span className="sr-only">
+                                : {ders.sira}. {ders.eserAdi}
+                              </span>
+                            </a>
                           </td>
                         </tr>
                       ))}
