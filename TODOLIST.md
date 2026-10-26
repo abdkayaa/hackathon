@@ -67,28 +67,16 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **Canlı öğrenme yolu ve animasyonlar (18 Ekim).** Köstik yolda yürüyor, yol altınla doluyor, kilitler kırılıyor, elmaslar uçuyor, ünite mührü, ders içi kıvılcımlar, kaydırma şovu. Ölçeklenebilir (esere özel çizim yok), hareketi azalt ayarına uyuyor. Ayrıntı: [docs/CALISMA-RAPORU-2026-10-18.md](docs/CALISMA-RAPORU-2026-10-18.md) §10.
 - [x] **Süzgeç paneli.** Arşiv ve harita süzgeçleri açılır kapanır panelde.
 - [x] **Harita onarımı ve Google benzeri görünüm (18 Ekim).** MapLibre 6'ya geçişten beri worker yüklenemiyordu, harita boş çiziliyordu (yayındaki sürümde de); düzeltildi. Vakıf ağı haritası ve keşif rotası artık OpenFreeMap "Liberty" altlığıyla: Türkçe sokak, mahalle ve yer adları. İnternet yoksa gömülü il/ilçe haritasına düşer. Kod: `src/lib/maplibreYukle.ts`, `src/features/harita/altlik.ts`.
-- [x] **Kaynaklı soru-cevap (Köstik sohbeti).**
-  - Her ekrandan açılan yüzen bir sohbet penceresi; derste ve canlı oyunda gizli.
-  - Cevaplar yalnızca kaynak metinlerden üretilir ve her cümlede kaynak numarası olur. Kaynaksız cümle silinir, gerekirse cevap "bilmiyorum"a düşer.
-  - Sorudaki kişisel veri gizlenir ve soru günlüğe yazılmaz.
-  - Kod: `server/sor/`, `POST /api/sor`.
-- [x] **Kavram soruları (sözlük).** "Vakıf nedir?", "Akar ne demek?" gibi sorular için derslerin 112 kavram açıklaması korpusta; tanım sorularında öne alınıyor. Kod: `server/sor/sozluk.ts`. Temel 6 kavramda TDV İslâm Ansiklopedisi künyesi de var (`data/sozluk-kaynaklari.json`, her madde okunup doğrulandı).
-- [x] **Prompt injection kalkanı ve toplu sorular.** Saldırı kalıpları modele gitmez, alakasız sorular kibarca geri çevrilir, cevaptaki her yıl kaynakta olmalı, sızıntı denetimi var. "Bursa'daki en eski 3 eser" gibi sıralama soruları cevaplanıyor. Gerekçe: [docs/KARARLAR.md](docs/KARARLAR.md) §17. Test: `tests/sor-kalkan.test.ts`
+- [x] **Kaynaklı soru-cevap (Köstik sohbeti) — kaldırıldı (26 Ekim).** Başvuru PDF'inde böyle bir vaat yok; organizatör kuralı "PDF'te olmayan büyük özellik eklenmez". İstemci sohbeti, `POST /api/sor` ucu, korpus ve testleri repodan çıkarıldı. Maskot Köstik (marka) kalır.
 - [x] **Hâlâ yaşayan vakıflar.** Bugün hâlâ işleyen 17 eser var; her birinde kaynak metinden birebir alıntı bulunur. Rota: `#/kesfet/yasayan`. Ders ve arşiv sayfasında "bugün hâlâ…" rozeti çıkar.
 - [x] **Sahada mühür ("Buradayım").** Konum bir kez ve yalnızca cihazda ölçülür. Esere 150 m içindeysen deftere damga basılır. Konum saklanmaz.
 - [x] **Daha önce bitenler:** canlı sınıf yarışması (Kahoot tarzı), sınıf raporu, Günün Eseri, vakıf ağı haritası, Meraklısına arşivi, şehir sertifikası, Hayrat mı Akar mı?, Hatalarımı çalış, seri takvimi. Ayrıntılar: GECE-RAPORU §1–20.
 
 ## Açık işler ve bekleyenler
 
-- [ ] **Soru-cevap için API anahtarı eklemek.** ⏳ Batuhan. Anahtar olmadan Köstik sohbeti "şu an kapalı" der. Kod iki modeli de destekliyor: `GEMINI_API_KEY` varsa Gemini, yoksa `ANTHROPIC_API_KEY` ile Claude.
-  - ⚠️ Gemini API şartları 18 yaş altına yönelik uygulamalarda kullanımı yasaklıyor; ücretsiz kotada veriler Google'ın modellerini eğitmekte kullanılıyor. Hangisinin kullanılacağına takım karar vermeli.
-  - Yerelde: `.env` dosyasına anahtar satırı yazılır (`.env.example` dosyasına bak). `.env.example`'a değil: o dosya git'e girer.
-  - 18 Ekim: Batuhan'ın makinesinde Gemini anahtarıyla uçtan uca denendi; kaynaklı cevaplar doğru geliyor. Vercel'e henüz eklenmedi.
-  - 18 Ekim (Abdullah): Gemini anahtarı yok. Karar bekleyene kadar Köstik sohbeti kapalı kalır ("şu an kapalı" der); demo bu haliyle güvenli.
-  - ⚠️ Gemini ücretsiz kotası model başına günde yalnızca 20 istek (18 Ekim'de iki model için de doldu). Finalde bir sınıf birkaç dakikada tüketir: ücretli kota ya da Claude gerekir.
-  - Vercel'de: Settings → Environment Variables.
-  - Anahtar asla koda, commit'e ya da sohbete yazılmaz.
 - [ ] **Sahada mührü telefonda denemek.** Konum yalnızca https üzerinde çalışır; Vercel sürümünde denenmeli.
+- [ ] **Sınıf akışını tahta moduna çevirmek.** Okullarda 10-12 yaşın telefonu yok/toplanıyor; "öğretmen sınıf kodunu açar, sınıf birlikte külliyeyi tamamlar" akışı öğretmenin tahta/tek cihazı üzerinden yürümeli. Öğrenci kodu yalnızca evde devam için opsiyonel. Karar bekliyor.
+- [ ] **Harita/Keşfet sadeleştirmesi.** Haritada yalnızca "eser Türkiye'nin neresinde" + ad/tür/ilçe/yıl; uzun tarihçe, İngilizce metin, galeri ve sergiler harita listesinden çıkmalı (arşivde yetişkin görünümünde kalır). Karar bekliyor.
 - [ ] **PDF'lerden resmi içerik aktarmak.** Vakıf Katılım PDF'lerindeki metin ve görseller `data/` dosyalarına aktarılacak. Eser listesi yalnızca PDF'teki eserlerle sınırlanacak.
 - [ ] **Admin ve öğretmen paneli.** Şu an `#/panel` ve `#/ogretmen` rotaları var ve Profil'den açılıyor. Ayrı giriş noktası (`/admin`, `/ogretmen`) isteniyor mu? Takım karar verecek.
 - [ ] **Arşiv eserlerine konum.** Haritada fotoğraflı işaret yalnızca 57 ders eserinde var; arşivdeki diğer eserlerin (`public/arsiv/liste.json`) koordinatı yok. Bu ilçeler haritada "· arşiv" balonuyla gösteriliyor. Koordinatlar Vakıf Katılım PDF'lerinden ya da OpenStreetMap'ten kaynaklı eklenebilir.
@@ -115,7 +103,7 @@ git push -u origin <senin-dalın>         # sonra GitHub'da PR aç ya da main'e 
 
 - Depo: `github.com/BatuhanbasSwe/KOKAVI`. Artık ZIP yok; her şey git üzerinden.
 - Kişisel kopya (24 Ekim, Abdullah): `github.com/abdkayaa/hackathon` — aynı `main` ağacı.
-- Son doğrulama (24 Ekim, `main`): **65 test dosyası, 595 test yeşil**, typecheck + build temiz. Yayın: https://kokavi-one.vercel.app (57 eser / 57 ders / 3 şehir / 5 ünite doğrulandı).
+- Son doğrulama (26 Ekim, `sadelestirme/kostik-kaldir`): **59 test dosyası, 518 test yeşil**, typecheck + test + build temiz. Yayın: https://kokavi-one.vercel.app (57 eser / 57 ders / 3 şehir / 5 ünite doğrulandı).
 - Kurallar ve dokunulmaması gereken dosyalar: [CLAUDE.md](CLAUDE.md).
 - Tasarım dili: [DESIGN.md](DESIGN.md) · Kararların gerekçeleri: [docs/KARARLAR.md](docs/KARARLAR.md) · API: [docs/API.md](docs/API.md)
 - Tasarım ve özellik planları: [docs/superpowers/specs/](docs/superpowers/specs/) ve [docs/superpowers/plans/](docs/superpowers/plans/)

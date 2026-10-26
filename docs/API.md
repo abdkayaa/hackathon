@@ -184,29 +184,6 @@ Her yanıtta: `Content-Security-Policy` (frame-ancestors `none`) ·
 Gövde sınırı **1 MB**. Gövdesiz `POST` istekleri içerik türü belirtilmese de
 kabul edilir; gövdesi olan bilinmeyen içerik türleri **415** ile reddedilir.
 
-## Kaynaklı soru-cevap — `POST /api/sor`
+## Kaldırılan uç — Köstik kaynaklı soru-cevap (`POST /api/sor`)
 
-"Köstik'e sor": çocuk Arşiv'de ya da eser sayfasında soru yazar; cevap **yalnızca** projedeki
-kaynaklı veriden (57 ders eserinin araştırma kaydı + 633 arşiv eserinin metni, `server/sor/korpus.json`)
-üretilir. Her cümle bir kaynağa dayanmak zorundadır; dayanmayan cevap düşürülür ve "bilmiyorum" döner.
-
-**Gövde:** `{ "soru": string (3-400), "eserId"?: string ([a-z0-9-]) }`
-
-**Cevap (200):**
-- `{ "cumleler": [{ "metin", "kaynaklar": [1] }], "kaynaklar": [{ "no", "eserId", "eserAd", "kunye" }] }`
-- ya da `{ "bilmiyorum": true, "oneriler": [{ "eserId", "eserAd" }] }`
-- ya da `{ "bilmiyorum": true, "konuDisi": true, "oneriler": [] }`: soru konu dışı ya da bir yönlendirme girişimi
-
-**Toplu sorular:** "en eski / en yeni / sırala" sorularında ilgili şehir (ve tür) için ders eserlerinin bütün
-"Yapım" parçaları modele verilir (`server/sor/toplu.ts`); cevap kapsamı söyler.
-
-**Kalkan** (`server/sor/kalkan.ts`, gerekçe `docs/KARARLAR.md` §17): girdi temizliği, saldırı kalıpları modele gitmez,
-cevaptaki her sayı kaynakta olmalı, cümleler kaynakla örtüşmeli, sızıntı (kanarya, bağlantı, HTML) cevabı düşürür.
-
-**Hatalar:** `400` geçersiz girdi · `429` hız sınırı (IP başına dakikada 10) ya da `{ "hata": "cok-deneme" }`
-(15 dakikada 5 engellenen saldırı denemesi → 15 dakika bekleme) · `502` model yanıt vermedi ·
-`503 { "hata": "kapali" }` ne `GEMINI_API_KEY` ne `ANTHROPIC_API_KEY` tanımlı.
-
-**Gizlilik:** soru saklanmaz ve günlüğe yazılmaz; e-posta, telefon ve 7+ haneli sayılar modele gitmeden
-`[gizlendi]` olur. **Model:** `GEMINI_API_KEY` varsa Gemini (`KOKAVI_GEMINI_MODEL`, varsayılan `gemini-3.8-flash`), yoksa Claude (`KOKAVI_SOR_MODEL`, varsayılan `claude-haiku-5-5`). Seçim: `server/sor/saglayici.ts`.
-**Korpus güncelleme:** içerik değişince `npm run korpus`, sonra `npm run build:vercel`.
+Köstik sohbeti başvuru PDF'inde beyan edilmediği için **26 Ekim 2026'da kaldırıldı**; organizatör kuralı "PDF'te olmayan büyük özellik eklenmez". İstemci sohbeti, sunucu ucu (`server/sor/`, `POST /api/sor`) ve testleri repodan çıkarıldı. Maskot Köstik (marka) ve ders içi maskot tepkileri kalır.

@@ -96,10 +96,11 @@ Meraklısına arşivi (633 eser) · harita + vakıf ağı + keşif rotası (MapL
 ve sınıf kodu · yönetim paneli · sergi + "Hâlâ yaşıyor" · AI soru taslak hattı · 15 rozet
 (PDF'in "rozet değil aidiyet" cümlesiyle çelişiyor; sunumda "ilerleme göstergesi" denmeli).
 
-**Sadeleş / riskli:** Köstik kaynaklı soru-cevap (anahtar yoksa "kapalı"; 18 yaş altı
-model riski) · sahadaki mühür "Buradayım" (konum izni demo riski) · zaman tüneli +
+**Sadeleş / riskli:** sahadaki mühür "Buradayım" (konum izni demo riski) · zaman tüneli +
 zamana göre öğrenme (ana yolu dağıtıyor) · kombo/ses/titreşim/konfeti (sadeleş) ·
 4 sekmeli kabuk + mozaik/animasyon (demo öncesi animasyon riski).
+
+> **26 Ekim:** Köstik kaynaklı soru-cevap kaldırıldı (PDF'te yok, 18 yaş altı model riski).
 
 **Temizlik:** `src/features/sinif/SinifSayfasi.tsx` import edilmiyor (ölü dosya) — çıkarılmalı.
 
@@ -116,14 +117,13 @@ zamana göre öğrenme (ana yolu dağıtıyor) · kombo/ses/titreşim/konfeti (s
    sunumda "belgelenen her değer" denmeli.
 5. **"Her ders TTS ile dinlenebilir; toplu üretilir, çevrimdışı"** — cihaz sesi var, dosya
    yok; "cihaz sesiyle dinlenebilir; toplu dosya planlanan" olarak düzeltilmeli.
-6. **"Kişisel veri toplanmaz" ↔ Köstik sorusu 3. taraf modele gidiyor** — "kimlik verisi
-   toplanmaz" + sohbet için aydınlatma notu.
+6. **"Kişisel veri toplanmaz"** — model sohbeti kaldırıldığı için üçüncü tarafa giden soru yok; beyan artık tutarlı.
 7. **Finans tablosu** — Y1 netinin %84'ü hibe+kurumsal; pazarlama/vergi/komisyon yok;
    "varsayımdır" notu ve hibe hariç senaryo eklenmeli.
 8. **Doküman sayıları tutarsız** (README/DURUM/VERI/UI-DEVIR/API farklı test-ders sayıları
    veriyordu) — bu belge ve güncellenen `DURUM.md`/`VERI.md`/`plan/EKSIKLER.md` ile
-   hizalanmaya başlandı; teslim öncesi tüm sayılar 57/57/228/303/633 ve 65 dosya/595 test
-   ile eşlenmeli.
+   hizalanmaya başlandı; teslim öncesi tüm sayılar 57/57/228/303/633 ile eşlenmeli.
+   (26 Ekim: **59 dosya / 518 test**.)
 
 ## 8. Final demo (7–8 Kasım) öncelikleri
 
@@ -131,7 +131,6 @@ zamana göre öğrenme (ana yolu dağıtıyor) · kombo/ses/titreşim/konfeti (s
 - [x] Vercel yayını doğrulandı: 57 eser / 57 ders / 3 şehir / 5 ünite, `no-store`, CORS kapalı.
 - [ ] Tek cihazda 4 dakikalık smoke test: Yol → ders → 5 adım → Yansıma → defter; konsol hatası 0.
 - [ ] Sessiz modda ders baştan sona; klavye ile tam akış; demo ekranlarında axe 0 ihlal.
-- [ ] Köstik anahtarı yoksa demoda sohbet açılmaz ("şu an kapalı" nazik mesaj).
 - [ ] Canlı oda (Redis env yoksa) laptop + yerel ağdan 2 cihazla gösterilir (`docs/DEMO.md`).
 
 **P1 — PDF sözü, kısmi kanıt**

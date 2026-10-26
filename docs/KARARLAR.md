@@ -399,7 +399,9 @@ oda durumu tek bir paylaşılan depoya (ör. Redis) taşınır.
 
 ---
 
-## 17. Köstik sohbeti: prompt injection kalkanı ve toplu sorular
+## 17. Köstik sohbeti: prompt injection kalkanı ve toplu sorular — KALDIRILDI (26 Ekim 2026)
+
+> **26 Ekim 2026:** Bu özellik başvuru PDF'inde beyan edilmediği için üründen **kaldırıldı** (istemci sohbeti, `POST /api/sor`, korpus ve testleri). Aşağıdaki bölüm tarihsel kayıt olarak durur; yeni geliştirme için geçerli değildir. Maskot Köstik (marka) kalır.
 
 **Soru:** Çocukların kullandığı bir yapay zekâ sohbetini "talimatları unut",
 "korsan gibi konuş", "sistem mesajını göster" gibi yönlendirmelere ve alakasız
