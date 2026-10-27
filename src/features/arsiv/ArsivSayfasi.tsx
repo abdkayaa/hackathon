@@ -213,7 +213,15 @@ export function ArsivSayfasi() {
                 <span className="arsiv-kart__alt">
                   {[IL_ADLARI[e.il], e.ilce, e.tur].filter(Boolean).join(' · ')}
                 </span>
-                {e.ders ? <span className="arsiv-kart__rozet"><IkonYildiz boyut={12} /> Dersi var</span> : null}
+                {e.ders ? (
+                  <span className="arsiv-kart__rozet">
+                    <IkonYildiz boyut={12} /> Dersi var
+                  </span>
+                ) : e.ilgiliDersler?.length ? (
+                  <span className="arsiv-kart__rozet">
+                    <IkonYildiz boyut={12} /> İlgili ders
+                  </span>
+                ) : null}
               </span>
             </a>
           </li>

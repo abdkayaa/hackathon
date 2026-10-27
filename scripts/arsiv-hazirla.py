@@ -120,6 +120,9 @@ def main() -> int:
     liste, sayac = [], Counter()
     for e in eserler:
         aid = e["klasor"].replace("/", "-")
+        # Kitap başlığında şehir adı geçince kimlik "bursa-bursa-…" olabiliyor;
+        # tek öneke indir (dosya adları da buna göre üretilir).
+        aid = re.sub(r"^(bursa|konya|hatay)-\1-", r"\1-", aid)
         _, ham = em.eser_metni(e["klasor"])
         paragraflar = temiz_paragraflar(ham)
         ilce = (e["ilce"] or "").strip() or None
@@ -144,6 +147,21 @@ def main() -> int:
         if aid == "konya-konut":
             kayit["ad"] = "Konut bölümü (42 sayfa)"
             kayit["tur"] = "Bölüm"
+        # Bir kart tek derse bağlanabildiği için külliye kartlarında kardeş
+        # dersleri ayrıca taşırız (arşiv sayfası "İlgili dersler" diye gösterir).
+        if aid == "bursa-ii-murad-kulliyesi":
+            kayit["ders"] = "bursa-ii-murad-kulliyesi"
+            kayit["ilgiliDersler"] = [
+                "bursa-muradiye-hamami-ii-murad-hamami-bekciyan-hamami",
+                "bursa-muradiye-medresesi-cesmesi",
+            ]
+        elif aid == "bursa-yesil-celebi-mehmed-kulliyesi":
+            kayit["ilgiliDersler"] = [
+                "bursa-yesil-medrese-sultaniye-medresesi-bugun-bursa-tu",
+                "bursa-yesil-turbe-celebi-sultan-mehmed-turbesi",
+            ]
+        elif aid == "bursa-emir-sultan-kulliyesi":
+            kayit["ilgiliDersler"] = ["bursa-besir-aga-cesmesi"]
         if e["klasor"] in klasor_ders:
             kayit["ders"] = klasor_ders[e["klasor"]]
         liste.append(kayit)

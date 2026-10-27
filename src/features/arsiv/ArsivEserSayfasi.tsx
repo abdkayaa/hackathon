@@ -75,6 +75,22 @@ export function ArsivEserSayfasi({ arsivId }: { arsivId: string }) {
     return null;
   }, [eser, yol]);
 
+  // Bir kart yalnızca tek derse bağlanabildiği için kardeş dersler
+  // `ilgiliDersler` içinde durur (ör. külliye kartı → medrese/türbe dersleri).
+  const ilgiliDersler = useMemo(() => {
+    const sonuc: { dersId: string; eserAdi: string }[] = [];
+    const istenen = new Set(eser?.ilgiliDersler ?? []);
+    if (istenen.size === 0) return sonuc;
+    for (const s of yol?.sehirler ?? [])
+      for (const u of s.uniteler)
+        for (const d of u.dersler) {
+          if (istenen.has(d.eserId) && d.dersId !== dersId) {
+            sonuc.push({ dersId: d.dersId, eserAdi: d.eserAdi });
+          }
+        }
+    return sonuc;
+  }, [eser, yol, dersId]);
+
   const komsular = useMemo(
     () =>
       eser
@@ -117,14 +133,16 @@ export function ArsivEserSayfasi({ arsivId }: { arsivId: string }) {
 
       <header className="yigin" style={{ gap: 'var(--b-2)' }}>
         <h1 style={{ margin: 0 }}>{eser.ad}</h1>
-        <YasiyorRozeti eserId={eser.ders ?? eser.id} />
+        <YasiyorRozeti eserId={eser.ders ?? eser.ilgiliDersler?.[0] ?? eser.id} />
         <ul className="arsiv-cipler" aria-label="Künye">
           <li>{IL_ADLARI[eser.il]}</li>
           {eser.ilce ? <li>{eser.ilce}</li> : null}
           <li>{eser.tur}</li>
         </ul>
         {/* Derssiz eserler Keşfet'ten girilen arşivde çoğunlukta; ayrım görünür olsun. */}
-        {eser.ders ? null : <p className="arsiv-not">Dersi yok · yalnızca keşif</p>}
+        {!dersId && ilgiliDersler.length === 0 ? (
+          <p className="arsiv-not">Dersi yok · yalnızca keşif</p>
+        ) : null}
       </header>
 
       {dersId ? (
@@ -135,6 +153,21 @@ export function ArsivEserSayfasi({ arsivId }: { arsivId: string }) {
           <a className="dugme" href={`#/ders/${encodeURIComponent(dersId)}`}>
             Derse git
           </a>
+        </div>
+      ) : null}
+
+      {ilgiliDersler.length > 0 ? (
+        <div className="kart arsiv-ders">
+          <p style={{ margin: 0, fontWeight: 900 }}>Bu eserle ilgili dersler</p>
+          <ul className="yigin" style={{ gap: 'var(--b-2)', margin: 0, padding: 0, listStyle: 'none' }}>
+            {ilgiliDersler.map((d) => (
+              <li key={d.dersId}>
+                <a className="dugme dugme--ikincil" href={`#/ders/${encodeURIComponent(d.dersId)}`}>
+                  {d.eserAdi.split(' (')[0]}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
