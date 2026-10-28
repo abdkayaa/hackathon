@@ -1296,6 +1296,39 @@ var init_auth = __esm({
   }
 });
 
+// shared/kulliyeler.ts
+var KULLIYE_GRUPLARI;
+var init_kulliyeler = __esm({
+  "shared/kulliyeler.ts"() {
+    KULLIYE_GRUPLARI = [
+      {
+        id: "yesil-kulliyesi",
+        ad: "Ye\u015Filcami (Ye\u015Fil) K\xFClliyesi",
+        sehirId: "bursa",
+        eserIdler: [
+          "bursa-yesilcami-yesil-cami",
+          "bursa-yesil-medrese-sultaniye-medresesi-bugun-bursa-tu",
+          "bursa-yesil-turbe-celebi-sultan-mehmed-turbesi",
+          // Harir/İpek Hanı, Yeşil Külliye'nin vakıf gelirleri arasında sayılır.
+          "bursa-ipek-hani-sultan-hani-han-i-harir"
+        ],
+        kaynak: "Vak\u0131f Kat\u0131l\u0131m, 'Bursa Vak\u0131f Eserleri', I. Cilt (Nisan 2026) \u2014 Ye\u015Filcami, Ye\u015Fil Medrese, Ye\u015Fil T\xFCrbe; II. Cilt (Nisan 2026) \u2014 \u0130pek (Harir) Han\u0131. K\xFClliye ba\u011F\u0131 bu kay\u0131tlar\u0131n 'k\xFClliye' alan\u0131nda ve TDV \u0130A 'Ye\u015Filcami K\xFClliyesi' (C. 43) maddesinde belgelenmi\u015Ftir."
+      },
+      {
+        id: "muradiye-kulliyesi",
+        ad: "Muradiye (II. Murad) K\xFClliyesi",
+        sehirId: "bursa",
+        eserIdler: [
+          "bursa-ii-murad-kulliyesi",
+          "bursa-muradiye-hamami-ii-murad-hamami-bekciyan-hamami",
+          "bursa-muradiye-medresesi-cesmesi"
+        ],
+        kaynak: "Vak\u0131f Kat\u0131l\u0131m, 'Bursa Vak\u0131f Eserleri', II. Cilt (Nisan 2026) \u2014 II. Murad (Muradiye) K\xFClliyesi ve Muradiye Hamam\u0131; III. Cilt (Nisan 2026) \u2014 Muradiye Medresesi \xC7e\u015Fmesi. K\xFClliye ba\u011F\u0131 kay\u0131tlar\u0131n 'k\xFClliye' alan\u0131nda ve TDV \u0130A 'Muradiye K\xFClliyesi' maddesinde belgelenmi\u015Ftir."
+      }
+    ];
+  }
+});
+
 // server/repo/sinif.ts
 import { randomInt } from "node:crypto";
 function kodUret() {
@@ -1389,12 +1422,45 @@ async function sinifIlerlemesi(kod) {
     tamamlananDersCesidi: satirlar.length
   };
 }
-async function sinifDetayliIlerleme(kod) {
-  const ilerleme = await sinifIlerlemesi(kod);
-  if (!ilerleme) return null;
-  const satirlar = await sorgu(
+function kulliyeleriHesapla(dersler, dersSayilari) {
+  const hesaplanan = [];
+  for (const grup of KULLIYE_GRUPLARI) {
+    let ilkSira = Number.POSITIVE_INFINITY;
+    let toplamDers = 0;
+    let tamamlanan = 0;
+    dersler.forEach((ders, sira) => {
+      if (!grup.eserIdler.includes(ders.eserId)) return;
+      toplamDers += 1;
+      ilkSira = Math.min(ilkSira, sira);
+      if ((dersSayilari[ders.dersId] ?? 0) > 0) tamamlanan += 1;
+    });
+    if (toplamDers === 0) continue;
+    hesaplanan.push({
+      id: grup.id,
+      ad: grup.ad,
+      sehirId: grup.sehirId,
+      toplamDers,
+      tamamlananDersCesidi: tamamlanan,
+      hedefMi: false,
+      tamamlandiMi: false,
+      ilkSira
+    });
+  }
+  hesaplanan.sort((a, b) => a.ilkSira - b.ilkSira);
+  const hedef = hesaplanan.find((grup) => grup.tamamlananDersCesidi < grup.toplamDers);
+  return hesaplanan.map(({ ilkSira: _ilkSira, ...grup }) => ({
+    ...grup,
+    hedefMi: hedef?.id === grup.id,
+    tamamlandiMi: grup.tamamlananDersCesidi >= grup.toplamDers
+  }));
+}
+async function yayindakiDersleriGetir() {
+  return sorgu(
     `SELECT u.id AS unite_id, u.ad AS unite_ad, c.ad AS sehir_ad,
-            l.id AS ders_id, w.ad AS eser_adi, l.sira
+            l.id AS ders_id, w.id AS eser_id, w.ad AS eser_adi, w.tur,
+            w.gelir_dagilimi_durumu,
+            (l.yansima->>'kaynakKunye') AS kaynak_kunye,
+            l.sira
        FROM lesson l
        JOIN unit u ON u.id = l.unit_id
        JOIN city c ON c.id = u.sehir_id
@@ -1402,8 +1468,14 @@ async function sinifDetayliIlerleme(kod) {
       WHERE w.yayinda = TRUE AND c.aktif = TRUE
       ORDER BY c.sira, u.sira, l.sira`
   );
+}
+async function sinifDetayliIlerleme(kod) {
+  const ilerleme = await sinifIlerlemesi(kod);
+  if (!ilerleme) return null;
+  const satirlar = await yayindakiDersleriGetir();
   const gruplu = /* @__PURE__ */ new Map();
   const uniteler = [];
+  const yayindakiDersler = [];
   for (const s of satirlar) {
     if (!gruplu.has(s.unite_id)) {
       const yeni = {
@@ -1421,19 +1493,86 @@ async function sinifDetayliIlerleme(kod) {
     const sayi2 = ilerleme.dersSayilari[s.ders_id] ?? 0;
     unite.dersler.push({
       dersId: s.ders_id,
+      eserId: s.eser_id,
       eserAdi: s.eser_adi,
       sira: Number(s.sira),
       sayi: sayi2
     });
     unite.toplamDers += 1;
     if (sayi2 > 0) unite.tamamlananDersCesidi += 1;
+    yayindakiDersler.push({ dersId: s.ders_id, eserId: s.eser_id });
   }
-  return { ilerleme, uniteler };
+  return {
+    ilerleme,
+    uniteler,
+    kulliyeler: kulliyeleriHesapla(yayindakiDersler, ilerleme.dersSayilari)
+  };
+}
+async function sinifGelirleriGetir(eserIdler) {
+  const gruplu = /* @__PURE__ */ new Map();
+  if (eserIdler.length === 0) return gruplu;
+  const yerTutucu = eserIdler.map((_, i) => `$${i + 1}`).join(", ");
+  const satirlar = await sorgu(
+    `SELECT id, work_id, kalem, yuzde, tip, kaynak, sira
+       FROM income_item
+      WHERE work_id IN (${yerTutucu})
+      ORDER BY work_id, sira`,
+    [...eserIdler]
+  );
+  for (const s of satirlar) {
+    const kalem = {
+      id: s.id,
+      eserId: s.work_id,
+      kalem: s.kalem,
+      // NUMERIC -> number | null; belge yoksa oran uydurulmaz.
+      yuzde: s.yuzde === null || s.yuzde === void 0 ? null : Number(s.yuzde),
+      tip: s.tip ?? null,
+      kaynak: s.kaynak,
+      sira: s.sira
+    };
+    const liste = gruplu.get(s.work_id) ?? [];
+    liste.push(kalem);
+    gruplu.set(s.work_id, liste);
+  }
+  return gruplu;
+}
+async function sinifRontgeni(kod) {
+  const sinif = await sinifGetir(kod);
+  if (!sinif) return null;
+  const ilerleme = await sinifIlerlemesi(sinif.kod);
+  if (!ilerleme) return null;
+  const satirlar = await yayindakiDersleriGetir();
+  const tamamlanan = satirlar.filter((s) => (ilerleme.dersSayilari[s.ders_id] ?? 0) > 0);
+  const eserIdler = [...new Set(tamamlanan.map((s) => s.eser_id))];
+  const gelirler = await sinifGelirleriGetir(eserIdler);
+  const eserler = tamamlanan.map((s) => ({
+    dersId: s.ders_id,
+    eserId: s.eser_id,
+    eserAdi: s.eser_adi,
+    tur: s.tur,
+    sehirAdi: s.sehir_ad,
+    uniteAdi: s.unite_ad,
+    gelirDagilimiDurumu: s.gelir_dagilimi_durumu,
+    gelirKalemleri: gelirler.get(s.eser_id) ?? [],
+    kaynakKunye: s.kaynak_kunye
+  }));
+  return {
+    kod: sinif.kod,
+    ad: sinif.ad,
+    toplamTamamlama: ilerleme.toplamTamamlama,
+    tamamlananDersCesidi: ilerleme.tamamlananDersCesidi,
+    kulliyeler: kulliyeleriHesapla(
+      satirlar.map((s) => ({ dersId: s.ders_id, eserId: s.eser_id })),
+      ilerleme.dersSayilari
+    ),
+    eserler
+  };
 }
 var ALFABE;
 var init_sinif = __esm({
   "server/repo/sinif.ts"() {
     init_db();
+    init_kulliyeler();
     ALFABE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   }
 });
@@ -1460,6 +1599,14 @@ async function sinifUclari(app) {
       toplamTamamlama: ilerleme?.toplamTamamlama ?? 0,
       tamamlananDersCesidi: ilerleme?.tamamlananDersCesidi ?? 0
     };
+  });
+  app.get("/api/sinif/:kod/rontgen", async (istek, cevap) => {
+    const { kod } = istek.params;
+    const rontgen = await sinifRontgeni(kod);
+    if (!rontgen) {
+      return cevap.code(404).send({ hata: "B\xF6yle bir s\u0131n\u0131f kodu yok.", kod: "SINIF_YOK" });
+    }
+    return rontgen;
   });
   app.post(
     "/api/sinif/tamamla",

@@ -32,6 +32,7 @@ export type Rota =
   | { ad: 'canli-yonet'; pin: string }
   | { ad: 'canli-oyna'; pin: string }
   | { ad: 'tahta'; kod: string; dersId: string }
+  | { ad: 'sinif-rontgen'; kod: string }
   | { ad: 'ogretmen' }
   | { ad: 'panel' }
   | { ad: 'panel-eser'; eserId: string }
@@ -90,7 +91,12 @@ export function rotayiCoz(hash: string): Rota {
       if (parcalar[1] === 'oyna' && pin) return { ad: 'canli-oyna', pin };
       return { ad: 'canli' };
     }
-    case 'tahta':
+    case 'tahta': {
+      // #/tahta/<kod>/<dersId> · #/tahta/<kod>/rontgen
+      // Röntgen, ders kimliğiyle çakışmasın diye ayrı rota adı taşır.
+      if (parcalar[1] && parcalar[2] === 'rontgen') {
+        return { ad: 'sinif-rontgen', kod: decodeURIComponent(parcalar[1]) };
+      }
       return parcalar[1] && parcalar[2]
         ? {
             ad: 'tahta',
@@ -98,6 +104,7 @@ export function rotayiCoz(hash: string): Rota {
             dersId: decodeURIComponent(parcalar[2]),
           }
         : { ad: 'ogretmen' };
+    }
     case 'ogretmen':
       return { ad: 'ogretmen' };
     case 'panel':

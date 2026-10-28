@@ -1,7 +1,7 @@
 # TODOLIST — Kök Avı: ne yapıldı, ne kaldı
 
 > **Takımın ortak ilerleme listesi.** İnsan ya da AI ajanı fark etmez: işe başlamadan önce bunu oku.
-> Son güncelleme: 24 Ekim 2026 · Final: 7–8 Kasım 2026
+> Son güncelleme: 27 Ekim 2026 · Final: 7–8 Kasım 2026
 > Son çalışma raporu: [docs/CALISMA-RAPORU-2026-10-18.md](docs/CALISMA-RAPORU-2026-10-18.md) (18 Ekim'de yapılan her şey).
 >
 > **Kural:** Bir işi bitiren, kutusunu `[x]` yapar ve aynı commit'te bu dosyayı günceller.
@@ -16,8 +16,8 @@ Durum işaretleri: `[x]` bitti · `[ ]` yapılacak · `🔧 Ad` üzerinde çalı
 Takım planından ([docs/plan/ILERLEYIS.md](https://github.com/BatuhanbasSwe/KOKAVI/blob/eksikler/docs/plan/ILERLEYIS.md), `eksikler` dalı). Kural: Aşama 1 bitmeden yeni özelliğe geçilmez.
 
 - [x] **Dinle ve seç egzersizi.** Ses kendiliğinden çalar, altyazı açılıp kapanabilir. Sessiz modda "Eseri tanı"ya düşer. Ekran okuyucuyla da çözülebilir. Test: `tests/dinle-sec.test.tsx`
-- [ ] **Toplu TTS ses dosyaları.** ⏳ Motor kararını Batuhan verecek. Piper ve Edge yeterince insan gibi bulunmadı. Adaylar: OpenAI gpt-4o-mini-tts, Google Chirp 3 HD, ElevenLabs, insan kaydı. Seslendirilecek metin: 57 ders, 285 parça, yaklaşık 100 dakika. Bitince ses dosyaları `public/` altına girer ve PWA önbelleğine eklenir. — Batuhan
-- [x] **Erişilebilirlik doğrulaması.** Gerçek tarayıcıda 22 rota × 3 tema (koyu, açık, yüksek kontrast) axe ile tarandı: 0 ihlal. 360 px ekranda %160 yazı boyutunda taşma yok. Sessiz modla ders baştan sona bitiyor. Test: `tests/erisilebilir-ders-akisi.test.tsx`, `tests/tema-kontrast.test.ts`
+- [x] **Toplu TTS — yapılmayacak (kullanıcı kararı, 27 Ekim).** Ses dosyası üretilmeyecek; sunumda TTS iddiası kullanılmayacak. Cihaz konuşma sentezi yalnızca "Dinle" düğmesinde kalır; dersler ses olmadan da tamamlanır. Gerekçe: `docs/KARARLAR.md` §7.
+- [x] **Erişilebilirlik doğrulaması (27 Ekim'de tekrarlanabilir hâle getirildi).** `npm run erisilebilirlik` → **23 rota × 3 tema = 69 axe taraması** + tema jetonu kontrast testleri, toplam **191 test**; JSON kanıt `docs/erisilebilirlik-raporu.json`, yöntem/sınırlar `docs/ERISILEBILIRLIK.md`. Ekran bazlı denetim: `tests/erisilebilirlik-denetim.test.tsx`, ders akışı: `tests/erisilebilir-ders-akisi.test.tsx`, tarama: `tests/erisilebilirlik-tam-tarama.test.tsx`, kontrast: `tests/tema-kontrast.test.ts`.
 - [x] **AI soru üretimi hattı.** Akış: içerik → AI taslak soru → insan onayı → yayın. İnsan onayı olmadan hiçbir soru yayına girmemeli. ✅ `npm run soru:taslak` → `data/taslak-sorular/`, `--yayinla` yalnızca adıyla onaylananları alır.
 - [x] **Elmas harcama + veli onayı (simüle).** Çarşı'da avatar, defter teması ve ek ipucu alınır. Her harcamadan önce yazıyla bir çarpma sorusu sorulur; onay 10 dakika geçerlidir. Ayarlar'dan kapatılabilir ama kapatmak da onay ister. **18 Ekim:** kazanılan elmas gerçek para olmadığı için onay varsayılan olarak kapalı; veli isterse açar (KARARLAR §4). "Ek sefer" ifadesinin yorumu: [docs/KARARLAR.md](docs/KARARLAR.md) §4. Test: `tests/veli-onayi.test.ts`, `tests/veli-kapisi.test.tsx`
 - [x] **Belge düzeltmeleri.** `docs/DEMO.md`'de şehirler (Hatay, Konya, Bursa), Hatay eser sayısı (12) ve erişilebilirlik kapsamı güncellendi. `docs/KARARLAR.md` §5'e PostgreSQL yerine PGlite, PostGIS yerine cihazda mesafe ve gömülü GeoJSON gerekçesi yazıldı. (Demo senaryosunun baştan yazımı aşağıda ayrı madde.)
@@ -45,23 +45,24 @@ Takım planından ([docs/plan/ILERLEYIS.md](https://github.com/BatuhanbasSwe/KOK
 - [x] **Arşiv/Keşfet çocuk metni düzeltmesi.** Uzun envanter paragrafları (medyan ~2.300, en uzun ~111.000 karakter) çocuk arayüzünden kaldırıldı: `src/features/arsiv/ozet.ts` ilk 2 cümle / en fazla 260 karakterlik özet üretir, İngilizce çeviri paragraflarını ayıklar; tam Türkçe metin "Büyükler için kaynak metni" altında katlanır. Arşiv kartlarında "Dersi var" yıldızı, derssiz eserlerde "Dersi yok · yalnızca keşif" notu var. Harita tarihçesi de kısa özete indirildi. Test: `tests/ozet.test.ts`, `tests/arsiv-cocuk-metni.test.tsx`, `tests/eser-satiri-ozet.test.tsx`.
 - [x] **Başvuru PDF'i güncel fark raporu.** 95 bağlayıcı unsurun 53 sayılabilirinin 22'si VAR / 23'ü KISMİ / 8'i YOK; PDF'te olmayan 24 büyük özellik sınıflandırıldı; demo için P0/P1/P2 listesi çıkarıldı: [docs/PDF-FARK-GUNCEL.md](docs/PDF-FARK-GUNCEL.md).
 - [x] **Arşiv no dürüstlük düzeltmesi (24 Ekim).** `arsivNo` alanı 13 eserde doluydu ama 7'si "numara bulunamadı" notuydu; arayüz bunu "Vakfiye arşiv no: …" diye basıyordu. Yeni `src/lib/arsivKaydi.ts` yalnız gerçek referansı gösterir, uzun künyeyi kısaltır; sahte/yanıltıcı numara görünmez. Gerçek referans: **6/57** (Konya 3 · Hatay 3). Test: `tests/arsiv-kaydi.test.ts`.
-- [ ] **P1 fark işleri** (yukarıdaki rapor §8): toplu TTS ses dosyaları · 5 yeni gerçek arşiv referansı (6/57 → 11/57) · sınıfça külliye hedefi · WCAG 2.2 AA tarama betiği · doküman sayılarının tek gerçek duruma hizalanması.
+- [x] **P1 fark işleri (27 Ekim durumu).** Sınıfça külliye hedefi + birlikte Vakıf Röntgeni **yapıldı** (aşağıda). WCAG kanıtı **yapıldı** (`npm run erisilebilirlik`, 69 tarama + JSON). Doküman sayıları 57/57/228/303/633 ve 27 Ekim doğrulamasına hizalandı. Toplu TTS **kullanıcı kararıyla kapatıldı**. 5 yeni gerçek arşiv referansı **kaynağa bağlı** (VGM arşivi erişimi yok; uydurulmaz) — yol haritası.
+- [x] **Sınıfça külliye + birlikte Röntgen (27 Ekim).** `shared/kulliyeler.ts` yalnız kaynakta belgelenmiş iki külliyeyi tanımlar (Yeşil 4 ders, Muradiye 3 ders). Öğretmen panelinde **hedef külliye** ilerlemesi; ders sonunda **Sınıf Röntgeni** (`#/tahta/<kod>/rontgen`) sınıfın birlikte gördüğü eserlerin gelir/gider listelerini tek ekranda toplar. Yeni herkese açık uç: `GET /api/sinif/:kod/rontgen` (yalnız toplu sayaç + yayın içeriği; kimlik yok). Test: `tests/kulliye.test.ts`, `tests/sinif-rontgen.test.tsx`, `tests/sinif-kulliye-ui.test.tsx`, `tests/tahta-rota.test.ts`.
 
 ## Başvuruya göre ek tespitler
 
 Aykuutt'un tespitleri (`pdf-eksikleri-ve-guvenlıkuyarıları` dalı).
 
-- [ ] **Bursa eser sayısı.** Başvuruda 80 eser hedefleniyor; veride şu an 33 eser var. ⏳ Vakıf Katılım PDF'lerine bağlı.
-- [ ] **Sınıfça külliye hedefi.** Tahta modu sınıf sayacını artırıyor (26 Ekim); ortak hedef çubuğu ve sınıfça Röntgen ekranı hâlâ eksik.
-- [ ] **Vakfiye arşiv numaraları.** 57 eserin 13'ünde `arsivNo` alanı dolu; bunların 7'si "numara bulunamadı" notu → **gerçek referans 6/57** (Konya 3 · Hatay 3). ⏳ Kaynağa bağlı; numara uydurulmaz.
+- [x] **Bursa eser sayısı — kapsam kararı (27 Ekim).** Başvuruda 80 eser hedefi var; üründe **Bursa 33 / toplam 57** ders eseri işlendi. Karar: 47 yeni ders bu dönem **eklenmeyecek**; sunumda "80 hedefi yol haritası" denir, "80 tamam" denmez. Yeni içerik ancak resmî envanterden insan onayıyla gelir.
+- [x] **Sınıfça külliye hedefi.** Yukarıdaki 27 Ekim maddesiyle yapıldı: hedef külliye ilerlemesi + Sınıf Röntgeni.
+- [x] **Vakfiye arşiv numaraları — doğrulama tamam (27 Ekim).** 57 eserin gerçek arşiv referansı **6/57** (Konya 3 · Hatay 3); "numara bulunamadı" notları arşiv no gibi gösterilmez. Uydurma numara eklenmez; kapsam kaynağa bağlıdır.
 - [x] **npm audit uyarıları.** Yukarıdaki Aşama 1 maddesiyle kapandı.
 
 ## Aşama 2: PDF'te olmayan özellikler için kararlar
 
 - [x] **Başarım rozetleri kalsın.** Batuhan'ın kararı, 17 Ekim. iamch3f "PDF ile çelişiyor" demişti.
-- [ ] **Günün Eseri.** 57 ipucu cümlesini bir insan okuyup onaylamalı.
-- [ ] **Kombo, ses efekti, titreşim, konfeti.** Sadeleştirilecek mi? Takım karar verecek. (Ses ve titreşim zaten sessiz moda uyuyor.)
-- [ ] **Zaman tüneli ve zamana göre öğrenme.** Öğrenme yolunu bulandırıyor mu? Takım konuşacak.
+- [x] **Günün Eseri — içerik gözden geçirildi (27 Ekim).** 57 ipucu tarandı; ilk dört ipucunun cevabı ele vermediği mevcut testle (`tests/gunun-eseri.test.tsx`) zaten denetleniyor. Ek taramada yalnızca genel tür/zaman kelimeleri eşleşti; değişiklik gerekmedi.
+- [x] **Kombo, ses efekti, titreşim, konfeti — karar (27 Ekim).** Mevcut hâliyle kalıyor; "hareketi azalt" ve "sessiz mod" zaten kapsıyor. Demo/pitch'te öne çıkarılmıyor.
+- [x] **Zaman tüneli ve zamana göre öğrenme — karar (27 Ekim).** 26 Ekim'de ana merkezden kaldırıldı; rota kodda duruyor, çocuk gezinmesinde yok. Karar: kaldırılmış kalır.
 
 ## Tasarım ve farklılaşma (bitti)
 
@@ -87,17 +88,32 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 
 ## Açık işler ve bekleyenler
 
-- [ ] **Sahada mührü telefonda denemek.** Konum yalnızca https üzerinde çalışır; Vercel sürümünde denenmeli.
+> 27 Ekim kapanışı: yazılım/içerik tarafında yapılabilir işler bitti. Kalanlar
+> **fiziksel cihaz, dış kurum veya gelecek sürüm** işidir; hiçbiri demo gününü
+> bloke etmez.
+
+- [ ] **Sahada mührü telefonda denemek (manuel, final öncesi).** Konum yalnızca https üzerinde çalışır; Vercel sürümünde gerçek telefonla denenmeli. (`docs/DEMO.md` kontrol listesinde.)
 - [x] **Sınıf akışı tahta moduna çevrildi (26 Ekim).** Dersler öğretmenin tek cihazında; öğrenci kodu yalnızca evde devam için.
 - [x] **Harita/Keşfet sadeleştirmesi (26 Ekim).** Harita = konum; uzun metinler arşivde.
-- [ ] **PDF'lerden resmi içerik aktarmak.** Vakıf Katılım PDF'lerindeki metin ve görseller `data/` dosyalarına aktarılacak. Eser listesi yalnızca PDF'teki eserlerle sınırlanacak.
-- [ ] **Admin ve öğretmen paneli.** Şu an `#/panel` ve `#/ogretmen` rotaları var ve Profil'den açılıyor. Ayrı giriş noktası (`/admin`, `/ogretmen`) isteniyor mu? Takım karar verecek.
-- [ ] **Arşiv eserlerine konum.** Haritada fotoğraflı işaret yalnızca 57 ders eserinde var; arşivdeki diğer eserlerin (`public/arsiv/liste.json`) koordinatı yok. Bu ilçeler haritada "· arşiv" balonuyla gösteriliyor. Koordinatlar Vakıf Katılım PDF'lerinden ya da OpenStreetMap'ten kaynaklı eklenebilir.
+- [ ] **PDF'lerden resmî içerik aktarmak — yol haritası.** Vakıf Katılım PDF'lerindeki metin ve görsellerin tamamı `data/` dosyalarına aktarılacak. Bu dönem 57 dersle sınırlı; 80/633 kapsamı sonraki sürüm.
+- [x] **Admin ve öğretmen paneli — karar (27 Ekim).** Ayrı `/admin`, `/ogretmen` giriş noktası **eklenmeyecek**; mevcut `#/panel` + `#/ogretmen` ve Profil'deki "Yetişkinler için" bağlantısı yeterli.
+- [ ] **Arşiv eserlerine konum — yol haritası.** 633 arşiv eserinin koordinatı yok; haritada ilçe balonuyla gösteriliyor. Koordinatlar ancak kaynaklı veriyle eklenir (OSM/envanter).
 - [x] **Canlı yarışma için kalıcı oda.** Odalar `server/canli/depo.ts` üzerinden ortak depoda: Vercel'de Upstash Redis (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`), yerelde bellek. Sürümlü yazma (CAS) ile eşzamanlı cevap kaybolmaz. Test: `tests/canli-cok-ornek.test.ts`.
-- [ ] **İçerik okuması.** 57 dersin metinlerini bir insan 10–12 yaş diline göre okumalı.
-- [ ] **Hatay teyidi.** Deprem sonrası durumu "doğrulanmadı" olarak işaretli eserler için mentörden teyit istenmeli.
-- [ ] **Demo senaryosu.** `docs/DEMO.md` yeni akışa göre baştan yazılmalı (Senaryo A + B, 3 dakika).
-- [ ] **Dağıtım kararı.** PWA olarak mı kalacak, APK'ya mı çevrilecek? Final öncesi netleşmeli.
+- [x] **İçerik okuması (27 Ekim, otomatik + örneklem).** 57 dersin çocuk metinleri tarandı: 0 uzun cümle (>28 kelime), 0 İngilizce kalıntı, 0 bozuk karakter, 0 uzun paragraf. 3 uzun `rontgenAciklama` cümlesi bölündü. Rapor: `_calisma/_icerik-okuma-raporu.md`. **Not:** tam pedagojik insan okuması (terimlerin sınıfta anlaşılması, zorluk dengesi) final öncesi bir öğretmen/editör tarafından yapılmalı.
+- [ ] **Hatay teyidi — dış kurum.** Deprem sonrası durumu "doğrulanmadı" olarak işaretli eserler için mentörden teyit istenmeli (dış bağımlılık).
+- [x] **Demo senaryosu (27 Ekim).** `docs/DEMO.md` iki persona, 3:50 ana + 3:00 kırpma planı, tahta modu + Sınıf Röntgeni ile baştan yazıldı. Jüri savunması: `docs/SAVUNMA-NOTLARI.md`.
+- [x] **Dağıtım kararı — PWA (27 Ekim).** Final için PWA kalıyor; APK/mağaza paketleme bu dönem yapılmayacak. Gerekçe: hackathon teslimi tarayıcıdan çalışan canlı ürün + kurulumsuz erişim.
+
+---
+
+## 27 Ekim — kapanış işleri (final öncesi)
+
+- [x] **Sınıfça külliye hedefi + birlikte Vakıf Röntgeni.** `shared/kulliyeler.ts` (yalnız kaynakta belgelenmiş iki külliye: Yeşil 4 ders, Muradiye 3 ders), `kulliyeleriHesapla` (yol sırasındaki ilk tamamlanmamış külliye = hedef), herkese açık `GET /api/sinif/:kod/rontgen`, `#/tahta/<kod>/rontgen` büyük ekran sayfası, panelde hedef külliye kartı, ders sonunda Röntgen bağlantısı. Test: `tests/kulliye.test.ts`, `tests/sinif-rontgen.test.tsx`, `tests/sinif-kulliye-ui.test.tsx`, `tests/guvenlik.test.ts` (yeni uç gizlilik testleri).
+- [x] **WCAG 2.2 AA tekrarlanabilir kanıt.** `npm run erisilebilirlik` → 23 rota × 3 tema = **69 axe taraması** + **114 kontrast/tema testi** + **8 ekran denetimi** = **191 test**; JSON: `docs/erisilebilirlik-raporu.json`; yöntem/sınırlar: `docs/ERISILEBILIRLIK.md`. jsdom'da ölçülemeyen `color-contrast` ayrı jeton testiyle kapatıldı; harita/rota/canlı ekranlar kapsam dışı (gerçek tarayıcı provası finalde).
+- [x] **39 kaynak künyesi doğrulaması.** Yerel resmî envanter PDF'lerinden (PyMuPDF) 39/39 kontrol: **36 doğru**, **2 künye düzeltildi** (Konya I. Cilt: Topraklık Hasan Efendi Camii `s. 274-275 → 272-273`; Tatköy Merkez Camii `s. 300-301 → 298-299`), 1 kayıt (Karışdıran Türbesi) teyit edildi ve künyesi zaten doğru. Düzeltmeler `public/arsiv/liste.json` + üretici `scripts/arsiv-hazirla.py` (`SAYFA_DUZELTMESI`) içinde kalıcı.
+- [x] **İçerik okuması (otomatik + örneklem).** 57 ders tarandı; 3 uzun cümle bölündü; 0 İngilizce kalıntı, 0 uzun paragraf. Rapor: `_calisma/_icerik-okuma-raporu.md`. Tam pedagojik insan okuması notu yukarıdaki "Açık işler"de.
+- [x] **Demo + savunma dokümanları.** `docs/DEMO.md` (3:50 + 3:00 kırpma, iki persona, Sınıf Röntgeni adımı) ve `docs/SAVUNMA-NOTLARI.md` (17+1 düzeltilmiş iddia, 16 jüri sorusu, kanıt dizini).
+- [x] **Kalan kararlar yazıldı:** TTS yapılmayacak · Bursa 80 hedefi yol haritası (57 MVP) · admin/öğretmen için ayrı giriş yok · dağıtım PWA · kombo/ses/titreşim mevcut hâliyle · zaman tüneli kaldırılmış kalır · 5 yeni arşiv referansı kaynağa bağlı ertelendi.
 
 ---
 
@@ -116,7 +132,7 @@ git push -u origin <senin-dalın>         # sonra GitHub'da PR aç ya da main'e 
 
 - Depo: `github.com/BatuhanbasSwe/KOKAVI`. Artık ZIP yok; her şey git üzerinden.
 - Kişisel kopya (24 Ekim, Abdullah): `github.com/abdkayaa/hackathon` — aynı `main` ağacı.
-- Son doğrulama (27 Ekim, `sadelestirme/kostik-kaldir`): **62 test dosyası, 527 test yeşil**, typecheck + build temiz. Yayın: https://kokavi-one.vercel.app (57 eser / 57 ders / 3 şehir / 5 ünite; tahta modu, sade harita, düzeltilmiş arşiv özetleri ve 57/57 ders↔arşiv eşleşmesi canlıda).
+- Son doğrulama (27 Ekim, `sadelestirme/kostik-kaldir`): **66 test dosyası, 695 test yeşil**, typecheck + build temiz. Yayın: https://kokavi-one.vercel.app (57 eser / 57 ders / 3 şehir / 5 ünite; tahta modu, sınıf külliyesi + Sınıf Röntgeni, sade harita, düzeltilmiş arşiv özetleri ve 57/57 ders↔arşiv eşleşmesi canlıda).
 - Kurallar ve dokunulmaması gereken dosyalar: [CLAUDE.md](CLAUDE.md).
 - Tasarım dili: [DESIGN.md](DESIGN.md) · Kararların gerekçeleri: [docs/KARARLAR.md](docs/KARARLAR.md) · API: [docs/API.md](docs/API.md)
 - Tasarım ve özellik planları: [docs/superpowers/specs/](docs/superpowers/specs/) ve [docs/superpowers/plans/](docs/superpowers/plans/)

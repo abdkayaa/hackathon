@@ -17,6 +17,7 @@ import {
   sinifGetir,
   sinifIlerlemesi,
   sinifDetayliIlerleme,
+  sinifRontgeni,
   ogretmenSiniflari,
   sinifDurumDegistir,
   tamamlamaKaydet,
@@ -55,6 +56,22 @@ export async function sinifUclari(app: FastifyInstance): Promise<void> {
       toplamTamamlama: ilerleme?.toplamTamamlama ?? 0,
       tamamlananDersCesidi: ilerleme?.tamamlananDersCesidi ?? 0,
     };
+  });
+
+  /**
+   * Sınıfın birlikte açtığı Vakıf Röntgeni — öğretmenin tahtasında gösterilir.
+   *
+   * Sınıf kodu yeterli: pano ekranı öğretmen oturumu gerektirmez. Dönen veri
+   * yalnızca toplu sayaçlar ve yayın içeriğidir (eser adı, gelir kalemleri).
+   * Hangi çocuğun gördüğü bilinmez; sınıf kapalıysa da geçmiş gösterilir.
+   */
+  app.get('/api/sinif/:kod/rontgen', async (istek, cevap) => {
+    const { kod } = istek.params as { kod: string };
+    const rontgen = await sinifRontgeni(kod);
+    if (!rontgen) {
+      return cevap.code(404).send({ hata: 'Böyle bir sınıf kodu yok.', kod: 'SINIF_YOK' });
+    }
+    return rontgen;
   });
 
   /**

@@ -466,3 +466,28 @@
     align-self: stretch;
   }
 }
+
+/* --- Sınıf külliyesi (PDF Senaryo B) -------------------------------------- */
+
+.ogretmen__kulliye-ad {
+  margin: 0;
+  font-family: var(--yazi-baslik);
+  font-size: var(--yazi-xl);
+  font-weight: 800;
+}
+
+.ogretmen__kulliye-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--b-2);
+}
+
+.ogretmen__kulliye-liste li {
+  display: flex;
+  align-items: center;
+  gap: var(--b-2);
+  flex-wrap: wrap;
+}

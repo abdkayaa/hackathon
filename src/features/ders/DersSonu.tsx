@@ -151,7 +151,15 @@ export function DersSonu({
           <div>
             <p>
               <strong>Sınıf külliyesi güncellendi.</strong> Öğretmen panelinden sınıfın ilerlemesini
-              ve Vakıf Röntgeni'ni birlikte açabilirsiniz.
+              ve Vakıf Röntgeni&apos;ni birlikte açabilirsiniz.
+            </p>
+            <p>
+              <a
+                className="dugme dugme--ikincil"
+                href={`#/tahta/${encodeURIComponent(tahtaSinifKodu)}/rontgen`}
+              >
+                Sınıf Röntgeni&apos;ni tahtada aç
+              </a>
             </p>
           </div>
         </div>

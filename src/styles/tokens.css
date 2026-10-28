@@ -299,6 +299,23 @@
 }
 
 /* ===========================================================================
+   WCAG AA DÜZELTMESİ — açık temada safran METİN
+   `--vurgu` bir dolgu rengidir (safran). Üç bileşen onu `--vurgu-yumusak`
+   zemin üzerinde metin olarak kullanıyordu: açık temada
+   #ffbf3c / #fff3d6 = 1.49:1 (WCAG 2.2 SC 1.4.3 eşiği 4.5:1).
+   Koyu ve yüksek-kontrast temalarda oran yeterli olduğu için düzeltme
+   yalnızca açık temaya uygulanır; dolgu/çerçeve renkleri değişmez.
+   Ölçüm: tests/tema-kontrast.test.ts (metin çifti + bu kuralın varlığı).
+   NOT: Kalıcı çözüm ilgili bileşen CSS'inde `--vurgu-koyu` kullanmaktır;
+   bu, jeton katmanında tutulan MİNİMAL düzeltmedir.
+   =========================================================================== */
+[data-tema='acik'] .ders-ilerleme__adim--aktif,
+[data-tema='acik'] .rozet--belgeli,
+[data-tema='acik'] .rozet--rol-admin {
+  color: var(--vurgu-koyu);
+}
+
+/* ===========================================================================
    RENK KÖRLÜĞÜ PALETLERİ
    Kategorik seriler Okabe-Ito güvenli paletine kaydırılır.
    (Renk zaten tek başına anlam taşımaz; bu yalnızca ayrımı güçlendirir.)

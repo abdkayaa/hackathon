@@ -20,4 +20,11 @@ describe('tahta modu rotası', () => {
   it('ders kimliği yoksa öğretmen paneline düşer', () => {
     expect(rotayiCoz('#/tahta/KTM-4829')).toEqual({ ad: 'ogretmen' });
   });
+
+  it('sınıf Röntgeni rotasını ayrı çözer (ders kimliğiyle çakışmaz)', () => {
+    expect(rotayiCoz('#/tahta/KTM-4829/rontgen')).toEqual({
+      ad: 'sinif-rontgen',
+      kod: 'KTM-4829',
+    });
+  });
 });

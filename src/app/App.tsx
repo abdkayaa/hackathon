@@ -19,7 +19,7 @@ import { ArsivEserSayfasi } from '../features/arsiv/ArsivEserSayfasi';
 import { DersSayfasi } from '../features/ders/DersSayfasi';
 import { CarsiSayfasi } from '../features/carsi/CarsiSayfasi';
 import { KorumaliPanel } from '../features/panel/KorumaliPanel';
-import { OgretmenPaneli, SinifKoduGirisi } from '../features/ogretmen';
+import { OgretmenPaneli, SinifKoduGirisi, SinifRontgenSayfasi } from '../features/ogretmen';
 import { GununEseriSayfasi } from '../features/gunun-eseri/GununEseriSayfasi';
 import { RozetBildirimi } from '../features/rozetler/Rozetler';
 import { ArtanSayi } from './ArtanSayi';
@@ -149,6 +149,7 @@ function Kabuk() {
       'canli-yonet': 'Canlı Yarışma',
       'canli-oyna': 'Canlı Yarışma',
       tahta: 'Tahta Modu',
+      'sinif-rontgen': 'Sınıf Röntgeni',
       panel: 'Yönetim Paneli',
       'panel-eser': 'Eser Düzenle',
       ders: 'Ders',
@@ -163,13 +164,15 @@ function Kabuk() {
         /* test ortamı */
       }
     }
-    if (rota.ad !== 'ders' && rota.ad !== 'tahta') anaIcerik.current?.focus();
+    if (rota.ad !== 'ders' && rota.ad !== 'tahta' && rota.ad !== 'sinif-rontgen') {
+      anaIcerik.current?.focus();
+    }
   }, [rota]);
 
   // Alt sayfalar gezinmede ait oldukları sekmeyi seçili gösterir
   // (harita/arşiv → Keşfet, Günün Eseri/yarışma → Bugün, seri → Defter).
   const aktifAd = UST_SEKME[rota.ad] ?? rota.ad;
-  const odakModu = rota.ad === 'ders' || rota.ad === 'tahta';
+  const odakModu = rota.ad === 'ders' || rota.ad === 'tahta' || rota.ad === 'sinif-rontgen';
 
   return (
     <>
@@ -297,6 +300,7 @@ function Kabuk() {
         {rota.ad === 'tahta' && (
           <DersSayfasi dersId={rota.dersId} tahtaSinifKodu={rota.kod} />
         )}
+        {rota.ad === 'sinif-rontgen' && <SinifRontgenSayfasi kod={rota.kod} />}
         {rota.ad === 'bulunamadi' && (
           <div className="kart yigin">
             <h1>Sayfa bulunamadı</h1>

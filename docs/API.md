@@ -142,10 +142,18 @@ Başka tip → 400. Egzersizsiz ders → 400.
 | Metot | Yol | Gövde | Dönüş |
 |---|---|---|---|
 | `GET` | `/api/sinif/:kod` | — | `{kod, ad, toplamTamamlama, tamamlananDersCesidi}` · 404 |
+| `GET` | `/api/sinif/:kod/rontgen` | — | Sınıfın birlikte gördüğü eserlerin Vakıf Röntgeni: `{kod, ad, toplamTamamlama, tamamlananDersCesidi, kulliyeler, eserler}` · 404 |
 | `POST` | `/api/sinif/tamamla` | `{kod, dersId}` | `{tamam:true}` · 404 · 429 |
 
 > 🔒 **Kimlik alınmaz.** Sunucu yalnızca sayaç tutar: "bu kodla bu ders kaç kez
 > tamamlandı". Kaç farklı öğrenci olduğu **bilinemez** ve arayüz de iddia etmez.
+>
+> `rontgen` ucu öğretmen oturumu **istemez** (tahtada sınıf koduyla açılır).
+> Dönen veri yalnızca toplu sayaçlar + yayın içeriğidir: `kulliyeler` (hedef
+> külliye ilerlemesi) ve `eserler` (tamamlanan derslerin eser adı, türü,
+> gelir/gider kalemleri, dürüstlük durumu). Sınıf kapalı olsa da geçmiş görünür.
+> Külliye bağları `shared/kulliyeler.ts` içinde yalnız kaynakta belgelenmiş
+> olanlardır; eşleşen yayın dersi yoksa grup listeye girmez.
 
 ---
 
@@ -155,7 +163,7 @@ Başka tip → 400. Egzersizsiz ders → 400.
 |---|---|---|---|
 | `GET` | `/api/ogretmen/siniflar` | — | `(Sinif & {ozet})[]` — yalnızca kendi sınıfları |
 | `POST` | `/api/ogretmen/siniflar` | `{ad}` | 201 `Sinif` (kod otomatik: `XYZ-2345`) |
-| `GET` | `/api/ogretmen/siniflar/:kod` | — | `{ilerleme, uniteler}` · 403 başkasının sınıfı |
+| `GET` | `/api/ogretmen/siniflar/:kod` | — | `{ilerleme, uniteler, kulliyeler}` · 403 başkasının sınıfı |
 | `PATCH` | `/api/ogretmen/siniflar/:kod` | `{aktif}` | `{tamam:true}` · 403 |
 
 Kod biçimi `XYZ-2345`. Sunucu normalleştirir (küçük harf, boşluk, tiresiz giriş kabul).

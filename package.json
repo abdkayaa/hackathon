@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -b --noEmit",
+    "erisilebilirlik": "vitest run tests/erisilebilirlik-tam-tarama.test.tsx tests/tema-kontrast.test.ts tests/erisilebilirlik-denetim.test.tsx --reporter=json --outputFile=docs/erisilebilirlik-raporu.json",
     "dogrula": "npm run typecheck && npm run test && npm run build",
     "build:vercel": "esbuild deploy/vercel-giris.ts --bundle --platform=node --format=esm --target=node20 --outfile=api/index.mjs --packages=external && node scripts/yayin-kopyala.mjs",
     "pgdata:dump": "tsx scripts/pgdata-dump.ts",

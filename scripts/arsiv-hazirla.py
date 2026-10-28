@@ -36,6 +36,18 @@ KITAP = {
     "konya-envanteri-2_cilt-web.pdf": "Vakıf Katılım, 'Konya Vakıf Eserleri', II. Cilt (2024)",
 }
 
+# Resmî PDF'lerde otomatik sayfa çıkarımı iki kartta bir yaprak kaymış.
+# Lead doğrulaması (27 Ekim 2026, PyMuPDF başlık eşleşmesi):
+#   Konya I. Cilt PDF 138 (kitap s. 272-273) → Topraklık Hasan Efendi Camii
+#   Konya I. Cilt PDF 151 (kitap s. 298-299) → Tatköy Merkez Camii
+# Künye, kaynak PDF'teki gerçek başlık sayfasına göre elle düzeltilir.
+SAYFA_DUZELTMESI = {
+    "konya-topraklik-hasan-efendi-camii":
+        "Vakıf Katılım, 'Konya Vakıf Eserleri', I. Cilt (2024), s. 272-273",
+    "konya-tatkoy-merkez-camii":
+        "Vakıf Katılım, 'Konya Vakıf Eserleri', I. Cilt (2024), s. 298-299",
+}
+
 TURLER = [("külliye", "Külliye"), ("cami", "Cami"), ("mescid", "Mescit"), ("mescit", "Mescit"),
           ("medrese", "Medrese"), ("darülhadis", "Medrese"), ("mektep", "Mektep"), ("mektebi", "Mektep"),
           ("türbe", "Türbe"), ("kümbet", "Türbe"), ("makam", "Türbe"), ("ziyaret", "Türbe"), ("mezar", "Türbe"),
@@ -132,6 +144,10 @@ def main() -> int:
             ilce = min(konumlar)[1] if konumlar else None
         sayfalar = e["sayfalar"]
         kaynak = f"{KITAP[e['pdf']]}, s. {2 * sayfalar[0] - 2}-{2 * sayfalar[-1] - 1}"
+        # Resmî PDF'te otomatik sayfa çıkarımı iki kartta bir yaprak kaymış.
+        # Lead doğrulaması (27 Ekim 2026): başlık Konya I. Cilt PDF 138 →
+        # s. 272-273; PDF 151 → s. 298-299. Künye elle düzeltilir.
+        kaynak = SAYFA_DUZELTMESI.get(aid, kaynak)
         foto = False
         if e["gorseller"]:
             buyuk = [g for g in e["gorseller"] if min(g["px"]) >= 400] or e["gorseller"]
