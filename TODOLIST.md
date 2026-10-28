@@ -133,6 +133,7 @@ git push -u origin <senin-dalın>         # sonra GitHub'da PR aç ya da main'e 
 - Depo: `github.com/BatuhanbasSwe/KOKAVI`. Artık ZIP yok; her şey git üzerinden.
 - Kişisel kopya (24 Ekim, Abdullah): `github.com/abdkayaa/hackathon` — aynı `main` ağacı.
 - Son doğrulama (27 Ekim, `sadelestirme/kostik-kaldir` → `78b9e60`): **66 test dosyası, 695 test yeşil**, typecheck + build temiz (`npm run dogrula`). **Vercel yayını 27 Ekim'de yenilendi:** Production Ready, alias https://kokavi-one.vercel.app; `/api/saglik` 200, `/api/yol` 3 şehir / 5 ünite / 57 ders, yeni `GET /api/sinif/:kod/rontgen` canlıda (bilinmeyen kod 404 `SINIF_YOK`), istemcide sınıf külliyesi + Sınıf Röntgeni var; tahta modu, sade harita, düzeltilmiş arşiv özetleri ve 57/57 ders↔arşiv eşleşmesi canlıda.
+- **Vercel Git entegrasyonu (28 Ekim):** otomatik deploy için commit yazarı geçerli bir e-posta olmalı; geçersiz yazar (ör. `lead@local`) Vercel'de **Deployment Blocked** verir. Doğru kimlik `abdkayaa <kayaheredot32@gmail.com>` (repo-local `user.name` / `user.email` buna ayarlandı). `hackathon` `main`'e push production deploy tetikler; 28 Ekim push'u **Ready**, alias https://kokavi-one.vercel.app.
 - Kurallar ve dokunulmaması gereken dosyalar: [CLAUDE.md](CLAUDE.md).
 - Tasarım dili: [DESIGN.md](DESIGN.md) · Kararların gerekçeleri: [docs/KARARLAR.md](docs/KARARLAR.md) · API: [docs/API.md](docs/API.md)
 - Tasarım ve özellik planları: [docs/superpowers/specs/](docs/superpowers/specs/) ve [docs/superpowers/plans/](docs/superpowers/plans/)

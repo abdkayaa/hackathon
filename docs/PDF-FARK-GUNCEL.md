@@ -155,6 +155,12 @@ zamana göre öğrenme (ana yolu dağıtıyor) · kombo/ses/titreşim/konfeti (s
 > **3 şehir / 5 ünite / 57 ders** (Bursa 3 ünite, Konya 1, Hatay 1) · yeni
 > `GET /api/sinif/XXX-9999/rontgen` ucu canlıda **404 `SINIF_YOK`** JSON'u dönüyor
 > (rota mevcut) · istemci paketi sınıf külliyesi + Sınıf Röntgeni rotalarını içeriyor.
+>
+> **28 Ekim:** Vercel Git entegrasyonu düzeltildi. Commit yazarı geçersizdi
+> (`lead@local` → Deployment Blocked); commit'ler `abdkayaa <kayaheredot32@gmail.com>`
+> ile yeniden yazıldı ve `hackathon` `main`'e push edildi. Otomatik production deploy
+> **Ready**, alias **https://kokavi-one.vercel.app**; `vercel inspect` build `api/index`
+> paketi ve canlı istemci paketi yerel build ile aynı (hash eşleşti).
 
 | Kontrol | Beklenen | Sonuç |
 |---|---|---|
