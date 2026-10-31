@@ -57,11 +57,10 @@
 }
 
 /* ===========================================================================
-   TEMA: Koyu (varsayılan)
+   TEMA: Koyu
    Soğuk koyu zemin, tek vurgu safran (üstünde koyu metin). İpucu/bilgi için
    kısık İznik mavisi yalnızca metin, simge ve kenarda.
    =========================================================================== */
-:root,
 [data-tema='koyu'] {
   color-scheme: dark;
 
@@ -140,10 +139,11 @@
 }
 
 /* ===========================================================================
-   TEMA: Açık
+   TEMA: Açık (varsayılan)
    Kırık beyaz (bej değil) + aynı safran; safran üstünde koyu metin.
    Safran açık zeminde metin olamaz: metin olarak --vurgu-koyu kullanılır.
    =========================================================================== */
+:root,
 [data-tema='acik'] {
   color-scheme: light;
 
