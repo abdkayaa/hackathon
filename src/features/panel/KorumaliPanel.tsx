@@ -20,10 +20,10 @@ function Yukleniyor() {
 }
 
 export function KorumaliPanel({ eserId }: { eserId?: string }) {
-  const { kullanici, yukleniyor, cikisYap } = useOturum();
+  const { kullanici, yukleniyor, girisYap, cikisYap } = useOturum();
 
   if (yukleniyor) return <Yukleniyor />;
-  if (!kullanici) return <GirisEkrani />;
+  if (!kullanici) return <GirisEkrani girisYap={girisYap} />;
 
   if (kullanici.rol !== 'admin') {
     return (
