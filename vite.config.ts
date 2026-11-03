@@ -28,7 +28,7 @@ export default defineConfig({
       workbox: {
         // Çevrimdışı ders desteği: uygulama kabuğu + ders verisi önbelleğe alınır.
         // .mjs: MapLibre worker'ı (harita çevrimdışı da çizilsin).
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,json}', 'maskot/*.webp'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,json}'],
         // Eser fotoğrafları (~25 MB) ve arşiv (~23 MB) ilk yüklemeye girmez;
         // açıldıkça aşağıdaki çalışma zamanı önbelleğine alınır.
         globIgnores: ['gorseller/**', 'arsiv/**'],

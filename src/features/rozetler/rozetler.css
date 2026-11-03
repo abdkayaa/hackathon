@@ -104,10 +104,10 @@
   color: var(--metin);
   box-shadow: var(--golge-buyuk);
   pointer-events: auto;
-  animation: rozet-gir 600ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation: rozet-gir 600ms var(--cikis) both;
 }
 .rozet-bildirim .rozet-gorsel {
-  animation: rozet-don 900ms 200ms cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation: rozet-don 900ms 200ms var(--cikis) both;
 }
 .rozet-bildirim__metin {
   display: grid;

@@ -54,7 +54,7 @@ export function YolSayfasi() {
   // Kaydırırken ortadaki eserin fotoğraf rengi arka plana yayılır.
   useOrtamRengi(yolHazir);
 
-  // Canlı yol: son ziyaretten bu yana ders bittiyse Köstik ilerler, ünite
+  // Canlı yol: son ziyaretten bu yana ders bittiyse yol ilerler, ünite
   // açıldıysa kilit kırılır, ünite bittiyse mühür basılır. Bir kez hesaplanır;
   // yeni durum hemen cihaza yazılır (sahne tekrar oynamaz).
   const [sahne, setSahne] = useState<YolSahnesi>(BOS_SAHNE);

@@ -89,7 +89,7 @@ describe('Bugün ekranı', () => {
 
   it('yeni kullanıcıya tanıtım turu; atlayınca kapanır', async () => {
     await ac();
-    expect(screen.getByRole('heading', { name: 'Merhaba, ben Köstik!' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Kök Avı’na hoş geldin!' })).toBeTruthy();
     screen.getByRole('button', { name: 'Atla' }).click();
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Atla' })).toBeNull());
   });

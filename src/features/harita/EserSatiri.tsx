@@ -48,6 +48,11 @@ export function EserSatiri({ eser, defterinde }: EserSatiriProps) {
           {kunye.length > 0 ? (
             <p className="harita-eser__kunye metin-soluk">{kunye.join(' · ')}</p>
           ) : null}
+          {(eser.kaynaklar ?? []).length > 0 ? (
+            <p className="harita-eser__kunye metin-soluk">
+              <strong>Kaynak:</strong> {eser.kaynaklar.map((k) => k.kunye).join(' · ')}
+            </p>
+          ) : null}
         </div>
         {defterinde ? (
           <span className="rozet">

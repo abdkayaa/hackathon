@@ -2,7 +2,7 @@
  * Uygulama ikon seti: tek aile, Phosphor (@phosphor-icons/react, MIT).
  * Simgeler tek tek içe aktarılır (1500 simgelik toplu dosya yüklenmez).
  * Arayüzde `bold`, aktif durumda `fill` ağırlığı. Elle çizilmiş simge yok;
- * marka çizimi yalnızca maskot Köstik'tir (Maskot.tsx).
+ * marka işareti favicon'daki "K" harfidir.
  *
  * Erişilebilirlik: ikonlar her zaman aria-hidden'dır; anlamı yanındaki metin
  * veya `aria-label` taşır (WCAG 1.1.1, 1.4.1). Emoji kullanılmaz: ekran

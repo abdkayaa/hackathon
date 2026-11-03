@@ -73,7 +73,8 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
   - Gezinme: 4 sekme (Bugün · Yol · Keşfet · Defter) ve Profil.
   - Ekranlar: Bugün sayfasında fotoğraflı mozaik, Yol'da fotoğraf patikası, Defter'de sekmeler (Pullar, Rozetler, Seri, Belgeler).
   - Açık tema ve yüksek kontrast teması da korunuyor.
-- [x] **Köstik maskotu.** Karakter sayfasındaki çizimle aynı; 4 ifadesi var. PWA ikonu da Köstik.
+- [x] **Köstik maskotu kaldırıldı (3 Kasım).** Arayüz sadeleştirildi; maskot görselleri ve `Maskot.tsx` silindi, PWA ikonu yenilendi.
+- [x] **Premium "basılabilir" UI cilası (3 Kasım).** Düğme ve seçeneklerde basılabilir dudak, doğru cevapta kıvılcım, yanlışta ceza yok (yana dürtme + ipucu), patika madalyonları basılabilir; tüm overshoot/bounce easing'ler `--cikis`'e çekildi. Safran + İznik mavisi kimliği korundu, renkler yalnız `tokens.css`'ten.
 - [x] **Yol ekranı.**
   - Bugün'deki "Başla" doğrudan derse değil, Yol'daki sıradaki durağa götürür.
   - Kaydırırken arka plan, ekrandaki eserin rengini alır.

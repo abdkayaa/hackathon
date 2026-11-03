@@ -5,7 +5,7 @@
  * kutucuğu, seri, Günün Eseri (bulanık fotoğrafla gizem), Hayrat mı Akar mı,
  * varsa Hatalarımı çalış. Canlı yarışma ve sınıf kodu okul akışından
  * kaldırıldı; sınıf dersleri öğretmenin tahtasında işlenir. Yeni kullanıcıya
- * önce Köstik'in tanıtım turu gösterilir.
+ * önce tanıtım turu gösterilir.
  *
  * Erişilebilirlik: her kutucuk tek bir gerçek <a>; fotoğraflar süs (alt="")
  * çünkü eser adı bağlantı metninde yazılıdır. Durum metinle söylenir.
@@ -20,7 +20,6 @@ import {
   IkonTekrar,
   IkonYildiz,
 } from '../../app/Ikonlar';
-import { Maskot } from '../../app/Maskot';
 import { gununEseriDurumu } from '../gunun-eseri/GununEseriDavet';
 import { gununEseri, gunNumarasi } from '../gunun-eseri/oyun';
 import { useHataSayisi } from '../hatalar/HatalarSayfasi';
@@ -40,7 +39,7 @@ const GUNLUK_SOZLER = [
   'Yanlış cevap yok, sadece ipucu var. Hadi!',
 ];
 
-/** Gün boyunca aynı kalan maskot sözü. */
+/** Gün boyunca aynı kalan günlük söz. */
 function gunlukSoz(): string {
   return GUNLUK_SOZLER[Math.floor(Date.now() / 86_400_000) % GUNLUK_SOZLER.length]!;
 }
@@ -67,12 +66,11 @@ export function BugunSayfasi() {
   return (
     <div className="bugun">
       <header className="bugun__ust">
-        <Maskot boyut={56} mutlu={toplamDers > 0 && tamamlanan === toplamDers} />
         <div className="bugun__selam">
           <h1 className="bugun__baslik">Merhaba, kâşif!</h1>
           <p className="bugun__soz">
             {tamamlanan === 0
-              ? 'Ben Köstik. İlk eserimizi birlikte keşfedelim mi?'
+              ? 'İlk eserimizi birlikte keşfedelim mi?'
               : toplamDers > 0 && tamamlanan === toplamDers
                 ? 'Bütün eserleri keşfettin! Arşivde daha yüzlercesi var.'
                 : gunlukSoz()}
