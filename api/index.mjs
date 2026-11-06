@@ -554,9 +554,114 @@ var init_ders = __esm({
   }
 });
 
+// server/canli/depo.ts
+function depoDurumu() {
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (upstashUrl && upstashToken) return { tur: "redis", kaynak: "upstash" };
+  const kvUrl = process.env.KV_REST_API_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN;
+  if (kvUrl && kvToken) return { tur: "redis", kaynak: "vercel-kv" };
+  return { tur: "bellek", kaynak: null };
+}
+function varsayilanDepo(simdi = Date.now) {
+  const durum = depoDurumu();
+  if (durum.tur === "redis") {
+    const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+    return new RedisDeposu(url, token);
+  }
+  return new BellekDeposu(simdi);
+}
+var BellekDeposu, ONEK, CAS_BETIGI, RedisDeposu;
+var init_depo = __esm({
+  "server/canli/depo.ts"() {
+    BellekDeposu = class {
+      constructor(simdi = Date.now) {
+        this.simdi = simdi;
+      }
+      simdi;
+      kayitlar = /* @__PURE__ */ new Map();
+      gecerli(pin) {
+        const k = this.kayitlar.get(pin);
+        if (k && k.sonaErme <= this.simdi()) {
+          this.kayitlar.delete(pin);
+          return void 0;
+        }
+        return k;
+      }
+      async al(pin) {
+        const k = this.gecerli(pin);
+        return k ? { json: k.json, surum: k.surum } : null;
+      }
+      async yaz(pin, json, beklenenSurum, ttlMs) {
+        const k = this.gecerli(pin);
+        if ((k?.surum ?? 0) !== beklenenSurum) return false;
+        this.kayitlar.set(pin, { json, surum: beklenenSurum + 1, sonaErme: this.simdi() + ttlMs });
+        return true;
+      }
+      async sil(pin) {
+        this.kayitlar.delete(pin);
+      }
+      async sayi() {
+        for (const pin of [...this.kayitlar.keys()]) this.gecerli(pin);
+        return this.kayitlar.size;
+      }
+    };
+    ONEK = "kokavi:oda:";
+    CAS_BETIGI = `
+local eski = redis.call('GET', KEYS[1])
+local surum = 0
+if eski then surum = cjson.decode(eski).s end
+if surum ~= tonumber(ARGV[1]) then return 0 end
+redis.call('SET', KEYS[1], cjson.encode({s = surum + 1, d = ARGV[2]}), 'PX', ARGV[3])
+return 1
+`;
+    RedisDeposu = class {
+      constructor(url, token) {
+        this.url = url;
+        this.token = token;
+      }
+      url;
+      token;
+      async komut(...args) {
+        const yanit = await fetch(this.url, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+          body: JSON.stringify(args.map(String))
+        });
+        const govde = await yanit.json();
+        if (!yanit.ok || govde.error) throw new Error(`Redis hatas\u0131: ${govde.error ?? yanit.status}`);
+        return govde.result;
+      }
+      async al(pin) {
+        const ham = await this.komut("GET", ONEK + pin);
+        if (typeof ham !== "string") return null;
+        const { s, d } = JSON.parse(ham);
+        return { json: d, surum: s };
+      }
+      async yaz(pin, json, beklenenSurum, ttlMs) {
+        const sonuc = await this.komut("EVAL", CAS_BETIGI, 1, ONEK + pin, beklenenSurum, json, Math.max(1, Math.round(ttlMs)));
+        return Number(sonuc) === 1;
+      }
+      async sil(pin) {
+        await this.komut("DEL", ONEK + pin);
+      }
+      async sayi() {
+        const anahtarlar = await this.komut("KEYS", `${ONEK}*`);
+        return Array.isArray(anahtarlar) ? anahtarlar.length : 0;
+      }
+    };
+  }
+});
+
 // server/routes/public.ts
 async function genelUclar(app) {
-  app.get("/api/saglik", async () => ({ durum: "calisiyor", zaman: (/* @__PURE__ */ new Date()).toISOString() }));
+  app.get("/api/saglik", async () => ({
+    durum: "calisiyor",
+    depo: depoDurumu().tur,
+    zaman: (/* @__PURE__ */ new Date()).toISOString()
+  }));
   app.get("/api/sehirler", async () => sehirleriListele());
   app.get("/api/uniteler", async (istek) => {
     const { sehir } = istek.query;
@@ -623,6 +728,7 @@ var init_public = __esm({
     init_eser();
     init_yol();
     init_ders();
+    init_depo();
   }
 });
 
@@ -1692,94 +1798,6 @@ var init_sinif2 = __esm({
     init_sinif();
     init_koruma();
     DogrulamaHatasi3 = class extends Error {
-    };
-  }
-});
-
-// server/canli/depo.ts
-function varsayilanDepo(simdi = Date.now) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? new RedisDeposu(url, token) : new BellekDeposu(simdi);
-}
-var BellekDeposu, ONEK, CAS_BETIGI, RedisDeposu;
-var init_depo = __esm({
-  "server/canli/depo.ts"() {
-    BellekDeposu = class {
-      constructor(simdi = Date.now) {
-        this.simdi = simdi;
-      }
-      simdi;
-      kayitlar = /* @__PURE__ */ new Map();
-      gecerli(pin) {
-        const k = this.kayitlar.get(pin);
-        if (k && k.sonaErme <= this.simdi()) {
-          this.kayitlar.delete(pin);
-          return void 0;
-        }
-        return k;
-      }
-      async al(pin) {
-        const k = this.gecerli(pin);
-        return k ? { json: k.json, surum: k.surum } : null;
-      }
-      async yaz(pin, json, beklenenSurum, ttlMs) {
-        const k = this.gecerli(pin);
-        if ((k?.surum ?? 0) !== beklenenSurum) return false;
-        this.kayitlar.set(pin, { json, surum: beklenenSurum + 1, sonaErme: this.simdi() + ttlMs });
-        return true;
-      }
-      async sil(pin) {
-        this.kayitlar.delete(pin);
-      }
-      async sayi() {
-        for (const pin of [...this.kayitlar.keys()]) this.gecerli(pin);
-        return this.kayitlar.size;
-      }
-    };
-    ONEK = "kokavi:oda:";
-    CAS_BETIGI = `
-local eski = redis.call('GET', KEYS[1])
-local surum = 0
-if eski then surum = cjson.decode(eski).s end
-if surum ~= tonumber(ARGV[1]) then return 0 end
-redis.call('SET', KEYS[1], cjson.encode({s = surum + 1, d = ARGV[2]}), 'PX', ARGV[3])
-return 1
-`;
-    RedisDeposu = class {
-      constructor(url, token) {
-        this.url = url;
-        this.token = token;
-      }
-      url;
-      token;
-      async komut(...args) {
-        const yanit = await fetch(this.url, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
-          body: JSON.stringify(args.map(String))
-        });
-        const govde = await yanit.json();
-        if (!yanit.ok || govde.error) throw new Error(`Redis hatas\u0131: ${govde.error ?? yanit.status}`);
-        return govde.result;
-      }
-      async al(pin) {
-        const ham = await this.komut("GET", ONEK + pin);
-        if (typeof ham !== "string") return null;
-        const { s, d } = JSON.parse(ham);
-        return { json: d, surum: s };
-      }
-      async yaz(pin, json, beklenenSurum, ttlMs) {
-        const sonuc = await this.komut("EVAL", CAS_BETIGI, 1, ONEK + pin, beklenenSurum, json, Math.max(1, Math.round(ttlMs)));
-        return Number(sonuc) === 1;
-      }
-      async sil(pin) {
-        await this.komut("DEL", ONEK + pin);
-      }
-      async sayi() {
-        const anahtarlar = await this.komut("KEYS", `${ONEK}*`);
-        return Array.isArray(anahtarlar) ? anahtarlar.length : 0;
-      }
     };
   }
 });

@@ -34,7 +34,7 @@ npm start         # API, dist/ içeriğini de servis eder → http://127.0.0.1:8
 Testler:
 
 ```bash
-npm test          # 186 test, 10 paket — aşağıya bakın
+npm test          # 702 test, 69 paket — aşağıya bakın
 npm run dogrula   # tip kontrolü + testler + üretim derlemesi (tek komut)
 npm run typecheck # TypeScript strict
 ```
@@ -127,7 +127,7 @@ mvp/
 ├── data/
 │   ├── research/            # Doğrulanmış eser künyeleri (kaynaklı)
 │   └── content/             # Beş adımlı ders içerikleri
-├── tests/                   # 697 test (68 dosya)
+├── tests/                   # 702 test (69 dosya)
 └── docs/
     ├── KARARLAR.md          # PDF'teki belirsizliklerin çözümü (10 madde)
     ├── API.md               # Uç referansı, alan şemaları, hata kodları

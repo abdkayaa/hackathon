@@ -25,7 +25,7 @@ başlığını kullanabilir (`POST /api/auth/giris` yanıtındaki `belirtec`).
 
 | Metot | Yol | Dönüş |
 |---|---|---|
-| `GET` | `/api/saglik` | `{ durum: "calisiyor", zaman: ISO }` |
+| `GET` | `/api/saglik` | `{ durum: "calisiyor", depo: "redis" \| "bellek", zaman: ISO }` — `depo`, canlı yarışma odalarının ortak depoda mı tutulduğunu söyler; yayında `bellek` ise canlı yarışma sunucu örnekleri arasında bölünür |
 | `GET` | `/api/yol` | `{ sehirler: YolSehri[] }` — öğrenme yolu iskeleti |
 | `GET` | `/api/sehirler` | `Sehir[]` |
 | `GET` | `/api/uniteler?sehir=<id>` | `Unite[]` |

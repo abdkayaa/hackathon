@@ -654,3 +654,15 @@ svg {
     width: min(100% - 2rem, 880px);
   }
 }
+
+/* Masaüstü: mobil sütun genişliğinde sıkışmasın. Ders/tahta odak modu
+   (.ana--odak) kendi 640px okuma ölçüsünü korur; canlı yarışma gibi ekranlar
+   kendi medya sorgularında daha da genişler. */
+@media (min-width: 1024px) {
+  .sarmal {
+    width: min(100% - 4rem, 960px);
+  }
+  .ana:not(.ana--odak) {
+    padding-block: var(--b-6) 96px;
+  }
+}

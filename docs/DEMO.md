@@ -101,6 +101,7 @@ defter, harita/Keşfet. *"Süre nedeniyle atladık; canlı üründe hepsi var."*
 
 - [ ] Canlı doğrulama: `/api/eserler` **57**, `/api/dersler` **57**, `/api/yol` **3 şehir / 5 ünite**, `/arsiv/liste.json` **633**.
 - [ ] Canlı URL (https://kokavi-one.vercel.app) yeni sürümde: tahta modu var, sade harita, `/api/sor` **404**.
+- [ ] **Canlı yarışma gösterilecekse:** `curl -s https://kokavi-one.vercel.app/api/saglik` → `"depo":"redis"` olmalı. `"bellek"` görünüyorsa **gösterme**: odalar sunucu örnekleri arasında bölünür ve "Oyun bulunamadı" çıkar (Vercel'de Upstash bağlanıp deploy yenilenmeli).
 - [ ] Yerel yedek: `npm run seed` (API kapalıyken) → `npm run build` → `npm start` çalışıyor.
 - [ ] Demo tarayıcı profili: ilerleme hazır (Ünite 1'de 2–3 ders bitmiş görünsün; "Derse devam" çıksın).
 - [ ] Belgeli ders (`#/ders/hatay-u1-d1`) ve belgesiz ders (`#/ders/bursa-u1-d1`) açılıyor; **yer iminde**.
@@ -126,7 +127,7 @@ defter, harita/Keşfet. *"Süre nedeniyle atladık; canlı üründe hepsi var."*
 
 - ⛔ "Her ders TTS ile dinlenebilir / toplu ses dosyası var." → **Ses dosyası yok**; yalnız cihaz sesi ve yalnız "Dinle" düğmesi.
 - ⛔ "Köstik ile yapay zekâ sohbeti var." → 26 Ekim'de **kaldırıldı**; maskot kalır, sohbet yok.
-- ⛔ "Canlı sınıf yarışması / Kahoot tarzı oyun." → Çocuk akışından çıkarıldı; **gösterilmez**.
+- ⛔ "Canlı sınıf yarışması / Kahoot tarzı oyun." → Çocuk akışından çıkarıldı; yetişkin **Giriş**'ten açılır. Sunumda yalnız `/api/saglik` `"depo":"redis"` ise gösterilir; `"bellek"` ise gösterilmez.
 - ⛔ "80 eser tamamlandı." → Bursa'da **33**; 80 **hedef/yol haritası**.
 - ⛔ "Her şey arşiv numaralı / her değer vakfiyeden." → Gerçek arşiv referansı **6/57**; resmî envanter künyesi **55/57**.
 - ⛔ "Tüm gelir oranları belgeli." → **4/57** belgeli; kalanında ekran "belgelenememiştir" der.
@@ -143,7 +144,7 @@ defter, harita/Keşfet. *"Süre nedeniyle atladık; canlı üründe hepsi var."*
 
 **57** eser · **57** ders · **3** şehir (Bursa 33 · Konya 12 · Hatay 12) · **5** ünite (Bursa 3) ·
 **633** arşiv eseri · **55/57** resmî envanter künyesi · **6/57** gerçek arşiv referansı ·
-**4/57** belgeli gelir dağılımı · **66** test dosyası / **695** test · canlı: `kokavi-one.vercel.app`.
+**4/57** belgeli gelir dağılımı · **69** test dosyası / **702** test · canlı: `kokavi-one.vercel.app`.
 
 > Bu senaryo **26 Ekim ürün sadeleştirmesinden sonra** donmuştur; değişiklik ancak
 > iki anlatıcının onayıyla yapılır ve DEMO.md güncellenir.
