@@ -443,7 +443,7 @@
   align-items: center;
   gap: var(--b-3);
   padding: var(--b-3) var(--b-4);
-  border: 2px dashed var(--odul-golge);
+  border: 2px solid var(--odul-golge);
   border-radius: var(--kose-lg);
   background: var(--zemin-kart);
   text-align: left;
@@ -768,7 +768,7 @@
   list-style: none;
   margin: 0;
   padding: var(--b-2) 0 0;
-  border-top: 1px dashed var(--cizgi-kalin);
+  border-top: 1px solid var(--cizgi);
   font-size: var(--yazi-sm);
   color: var(--metin-ikincil);
 }
@@ -821,6 +821,11 @@
 .ders-sirala__isaret {
   font-size: var(--yazi-xs);
   font-weight: 800;
+}
+
+.ders-sirala__tarih {
+  font-weight: 800;
+  color: var(--metin-ikincil);
 }
 
 .ders-sirala__isaret--dogru {
@@ -1220,7 +1225,7 @@
   object-fit: cover;
   border-radius: var(--kose-sm);
   border: 3px solid var(--zemin-kart);
-  outline: 2px dashed var(--odul-golge);
+  outline: 2px solid var(--odul-golge);
   outline-offset: 2px;
   transform: rotate(-4deg);
   animation: pul-bas 600ms 350ms var(--cikis) both;
@@ -1488,4 +1493,87 @@
   gap: var(--b-2);
   justify-content: space-between;
   margin-top: var(--b-2);
+}
+
+/* ---------------------------------------------------------------------------
+   02 · BAĞLAM — okuma kartları (her paragraf ayrı kart)
+   --------------------------------------------------------------------------- */
+.ders-okuma__ust {
+  display: flex;
+  align-items: center;
+  gap: var(--b-3);
+}
+
+.ders-okuma__sayac {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: var(--yazi-sm);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--metin-ikincil);
+}
+
+.ders-okuma__noktalar {
+  list-style: none;
+  display: flex;
+  flex: 1;
+  gap: var(--b-1);
+  margin: 0;
+  padding: 0;
+}
+
+.ders-okuma__nokta {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--kose-tam);
+  background: var(--cizgi);
+  transition: background-color var(--gecis-normal) var(--cikis);
+}
+
+.ders-okuma__nokta--dolu {
+  background: var(--vurgu);
+}
+
+.ders-okuma__kart {
+  display: grid;
+  gap: var(--b-4);
+  animation: ders-okuma-gir var(--gecis-normal) var(--cikis) both;
+}
+
+.ders-okuma__kart .ders-soru:focus-visible {
+  outline-offset: 4px;
+}
+
+.ders-okuma__metin {
+  margin: 0;
+  font-size: var(--yazi-lg);
+  line-height: 1.6;
+}
+
+.ders-okuma__eylem {
+  flex-direction: row;
+}
+
+.ders-okuma__eylem .dugme--genis {
+  flex: 1;
+}
+
+@keyframes ders-okuma-gir {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ders-okuma__kart {
+    animation: none;
+  }
+  .ders-okuma__nokta {
+    transition: none;
+  }
 }

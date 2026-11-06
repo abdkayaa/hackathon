@@ -486,7 +486,7 @@ svg {
   font-size: var(--yazi-sm);
   color: var(--metin-soluk);
   padding-top: var(--b-2);
-  border-top: 1px dashed var(--cizgi-kalin);
+  border-top: 1px solid var(--cizgi);
   line-height: 1.5;
 }
 

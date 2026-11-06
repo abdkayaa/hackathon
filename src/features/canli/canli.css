@@ -570,7 +570,7 @@ button.canli-secenek:active:not(:disabled) {
   height: 130px;
 }
 .canli-podyum__basamak--ben {
-  outline: 3px dashed var(--vurgu);
+  outline: 3px solid var(--vurgu);
   outline-offset: 3px;
 }
 .canli-podyum__ad {
