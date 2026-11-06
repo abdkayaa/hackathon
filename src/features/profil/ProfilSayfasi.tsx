@@ -1,6 +1,6 @@
 /**
- * Profil: kâşifin özeti, ayarlar ve çarşı girişleri, yetişkinler için
- * bağlantılar. Kişisel veri yok: ad/hesap tutulmaz, her şey cihazda.
+ * Profil: kâşifin özeti, seviye ilerlemesi, rozetler (sıradakiler ilerleme
+ * çubuğuyla), ayarlar ve çarşı girişleri, yetişkinler için bağlantılar. Kişisel veri yok: ad/hesap tutulmaz, her şey cihazda.
  *
  * Öğretmen ve yönetim girişleri çocuğun ana gezinmesinde DEĞİL; burada,
  * ayrı etiketli bir <nav> içinde durur.
@@ -17,7 +17,13 @@ import {
   IkonTakvim,
 } from '../../app/Ikonlar';
 import { TEMA_ETIKETLERI } from '../../lib/erisilebilirlik';
+import { RozetGorseli, useKazanilanRozetler } from '../rozetler/Rozetler';
+import { rozetIlerlemesi } from '../rozetler/rozetMantigi';
 import './profil.css';
+
+/** Profilde gösterilen en çok kazanılmış rozet ve sıradaki rozet sayısı. */
+const VITRIN_SAYISI = 6;
+const SIRADAKI_SAYISI = 3;
 
 const YETISKIN_GEZINME = [
   { yol: 'ogretmen', etiket: 'Öğretmen paneli' },
@@ -27,6 +33,21 @@ const YETISKIN_GEZINME = [
 export function ProfilSayfasi() {
   const { ilerleme, carsi } = useDurum();
   const seviye = useSeviye();
+  const rozetler = useKazanilanRozetler();
+  const dersSayisi = ilerleme.tamamlananDersler.length;
+
+  const kazanilanListe = rozetler.liste.filter((r) => rozetler.kazanilan.has(r.id));
+  // Sıradakiler: kilitli rozetlerden bitmeye en yakın olanlar (oran, sonra kalan adım).
+  const siradakiler = rozetler.liste
+    .filter((r) => !rozetler.kazanilan.has(r.id))
+    .map((r) => ({ rozet: r, ...rozetIlerlemesi(r, rozetler.girdi) }))
+    .sort((a, b) => b.simdi / b.hedef - a.simdi / a.hedef || a.hedef - a.simdi - (b.hedef - b.simdi))
+    .slice(0, SIRADAKI_SAYISI);
+
+  const seviyeOrani =
+    seviye.sonrakiEsik && seviye.kalanDers !== null
+      ? Math.min(1, (seviye.sonrakiEsik - seviye.kalanDers) / seviye.sonrakiEsik)
+      : 1;
 
   const satirlar = [
     {
@@ -55,10 +76,21 @@ export function ProfilSayfasi() {
         </div>
       </header>
 
+      <div className="profil__seviye-ilerleme">
+        <p className="profil__seviye-metin">
+          {seviye.kalanDers !== null && seviye.kalanDers > 0
+            ? `Bir sonraki seviyeye ${seviye.kalanDers} ders kaldı`
+            : 'En yüksek seviyedesin!'}
+        </p>
+        <span className="profil__cubuk" aria-hidden="true">
+          <span className="profil__cubuk-dolgu" style={{ width: `${Math.round(seviyeOrani * 100)}%` }} />
+        </span>
+      </div>
+
       <dl className="profil__sayilar">
         <div>
           <dt>Ders</dt>
-          <dd>{ilerleme.tamamlananDersler.length}</dd>
+          <dd>{dersSayisi}</dd>
         </div>
         <div>
           <dt>
@@ -72,7 +104,62 @@ export function ProfilSayfasi() {
           </dt>
           <dd>{ilerleme.elmas}</dd>
         </div>
+        <div>
+          <dt>Rozet</dt>
+          <dd>
+            {kazanilanListe.length}
+            <span className="profil__sayi-alt">/{rozetler.liste.length}</span>
+          </dd>
+        </div>
       </dl>
+
+      <section className="profil__rozetler" aria-labelledby="profil-rozet-baslik">
+        <h2 id="profil-rozet-baslik" className="profil__bolum">
+          Rozetlerim
+        </h2>
+
+        {siradakiler.length > 0 && (
+          <>
+            <h3 className="profil__alt-baslik">Sıradaki rozetler</h3>
+            <ul className="profil__siradaki">
+              {siradakiler.map(({ rozet, simdi, hedef }) => (
+                <li key={rozet.id} className="profil__hedef">
+                  <RozetGorseli rozet={rozet} acik={false} boyut={48} />
+                  <span className="profil__hedef-metin">
+                    <span className="profil__hedef-ad">{rozet.ad}</span>
+                    <span className="profil__hedef-aciklama">{rozet.aciklama}</span>
+                    <span className="profil__cubuk profil__cubuk--ince" aria-hidden="true">
+                      <span className="profil__cubuk-dolgu" style={{ width: `${Math.round((simdi / hedef) * 100)}%` }} />
+                    </span>
+                  </span>
+                  <span className="profil__hedef-sayi">
+                    {simdi}/{hedef}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <h3 className="profil__alt-baslik">Kazandıkların</h3>
+        {kazanilanListe.length > 0 ? (
+          <ul className="profil__vitrin">
+            {kazanilanListe.slice(0, VITRIN_SAYISI).map((r) => (
+              <li key={r.id} className="profil__madalya">
+                <RozetGorseli rozet={r} acik boyut={56} />
+                <span>{r.ad}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="profil__bos">İlk dersini bitir, ilk rozetin burada parlasın.</p>
+        )}
+
+        <a className="profil__tumu" href="#/defter?sekme=rozetler">
+          Tüm rozetleri gör
+          <IkonSagOk boyut={16} />
+        </a>
+      </section>
 
       <ul className="profil__liste">
         {satirlar.map(({ href, etiket, alt, Ikon }) => (

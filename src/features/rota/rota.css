@@ -218,7 +218,7 @@
   padding: var(--b-2) var(--b-3);
   font-size: var(--yazi-sm);
   color: var(--metin-ikincil);
-  border: 1px dashed var(--cizgi-kalin);
+  border: 1px solid var(--cizgi);
   border-radius: var(--kose-sm);
 }
 .rota-liste {
@@ -337,7 +337,7 @@
   margin-left: 15px;
   font-size: var(--yazi-sm);
   color: var(--metin-ikincil);
-  border-left: 2px dashed var(--cizgi-kalin);
+  border-left: 2px solid var(--cizgi);
 }
 .rota-durak__tarif {
   display: inline-flex;

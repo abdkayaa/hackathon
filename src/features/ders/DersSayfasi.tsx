@@ -12,7 +12,7 @@
  *  - Tüm etkileşim klavyeyle yapılabilir; hiçbir yerde sürükle-bırak yok.
  *  - İlerleme göstergesi role="progressbar" + metinli adım listesi sunar.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ELMAS_ODULU, type Ders, type Egzersiz, type Eser } from '@shared/types';
 import { api } from '../../lib/api';
 import { baslikAyarla, git } from '../../lib/yonlendirme';
@@ -34,6 +34,7 @@ import {
   vadesiGelenler,
   type TekrarKaydi,
 } from '../../lib/tekrar';
+import { dersEgzersizSecimi } from './yardimci';
 import './ders.css';
 
 /** Bu derste sorulacak aralıklı tekrar sorusu (önceki bir dersten). */
@@ -176,7 +177,9 @@ export function DersSayfasi({ dersId, tahtaSinifKodu }: Props) {
   // --- Gezinme --------------------------------------------------------------
   // Tekrar sorusu varsa Geri çağırma adımının İLK egzersizidir.
   const tekrarSayisi = tekrarGorevi ? 1 : 0;
-  const toplamEgzersiz = (ders?.egzersizler.length ?? 0) + tekrarSayisi;
+  // A1: her ders kendi sırasıyla (bazıları 3 egzersizle) gelir; aynı ders hep aynı sırayı verir.
+  const egzersizler = useMemo(() => (ders ? dersEgzersizSecimi(ders.id, ders.egzersizler) : []), [ders]);
+  const toplamEgzersiz = egzersizler.length + tekrarSayisi;
 
   const adimIlerle = useCallback(() => {
     setAdim((mevcut) => Math.min(ADIMLAR.length, mevcut + 1));
@@ -378,7 +381,7 @@ export function DersSayfasi({ dersId, tahtaSinifKodu }: Props) {
               value={{ kavramlar: ders.baglam.kavramlar, hak: carsi.ipucuHakki, kullan: ipucuKullan }}
             >
               <GeriCagirmaAdimi
-                egzersizler={ders.egzersizler}
+                egzersizler={egzersizler}
                 sirasi={egzersizSirasi}
                 sessizMod={ayarlar.sessizMod}
                 onIlerle={egzersizIlerle}
