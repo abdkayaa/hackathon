@@ -5,7 +5,6 @@
  * açıklama + varsa örnek. Örnek, kavramı çocuğun günlük diline bağlar.
  */
 import type { BaglamAdimi as BaglamVerisi } from '@shared/types';
-import { DinleDugmesi } from './DinleDugmesi';
 
 interface Props {
   baglam: BaglamVerisi;
@@ -23,9 +22,6 @@ export function BaglamAdimi({ baglam, onDevam }: Props) {
     <div className="yigin">
       <div className="ders-soru-kutusu">
         <h3 className="ders-soru">{baglam.baslik}</h3>
-        <DinleDugmesi
-          metin={[baglam.baslik, baglam.metin, ...baglam.kavramlar.map((k) => `${k.ad}: ${k.aciklama}`), baglam.kapanis].join('. ')}
-        />
       </div>
 
       {paragraflar.map((paragraf) => (

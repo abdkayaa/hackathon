@@ -35,20 +35,22 @@ import { BugunSayfasi } from '../features/bugun/BugunSayfasi';
 import { KesfetSayfasi } from '../features/merkez/KesfetSayfasi';
 import { YasayanSayfasi } from '../features/merkez/YasayanSayfasi';
 import { ProfilSayfasi } from '../features/profil/ProfilSayfasi';
-import { Avatar, IkonAlev, IkonDefter, IkonElmas, IkonEv, IkonPusula, IkonYol } from './Ikonlar';
+import { Avatar, IkonAlev, IkonDefter, IkonElmas, IkonEv, IkonGiris, IkonPusula, IkonYol } from './Ikonlar';
+import { GirisSayfasi } from '../features/giris/GirisSayfasi';
 import './app.css';
 
 /**
- * Çocuğun ana gezinmesi: 4 sekme (Bugün · Yol · Keşfet · Defter). Mobilde
+ * Ana gezinme: 5 sekme (Bugün · Yol · Keşfet · Defter · Giriş). Mobilde
  * ekranın altında sabit sekme çubuğu, geniş ekranda üstte. Profil üst çubukta.
- * Öğretmen ve yönetim girişleri çocuğun gezinmesinde DEĞİL; Profil sayfasındaki
- * "Yetişkinler için" gezinmesinde durur.
+ * Öğretmen ve yönetim sayfalarına doğrudan bağlantı yok; "Giriş" sekmesi bir
+ * dağıtım sayfasıdır (öğretmen girişi, yönetim paneli, canlı yarışma).
  */
 const GEZINME = [
   { yol: 'bugun', etiket: 'Bugün', ad: 'bugun', Ikon: IkonEv },
   { yol: 'yol', etiket: 'Yol', ad: 'yol', Ikon: IkonYol },
   { yol: 'kesfet', etiket: 'Keşfet', ad: 'kesfet', Ikon: IkonPusula },
   { yol: 'defter', etiket: 'Defter', ad: 'defter', Ikon: IkonDefter },
+  { yol: 'giris', etiket: 'Giriş', ad: 'giris', Ikon: IkonGiris },
 ] as const;
 
 /** Alt sayfanın gezinmede hangi sekmeyi seçili gösterdiği. */
@@ -69,11 +71,12 @@ const UST_SEKME: Partial<Record<string, string>> = {
   sertifika: 'defter',
   ayarlar: 'profil',
   carsi: 'profil',
-  ogretmen: 'profil',
-  'canli-kur': 'profil',
-  'canli-yonet': 'profil',
-  panel: 'profil',
-  'panel-eser': 'profil',
+  ogretmen: 'giris',
+  'canli-kur': 'giris',
+  'canli-yonet': 'giris',
+  'sinif-rontgen': 'giris',
+  panel: 'giris',
+  'panel-eser': 'giris',
 };
 
 /**
@@ -144,6 +147,7 @@ function Kabuk() {
       seri: 'Keşif Serisi',
       rota: 'Keşif Rotası',
       sertifika: 'Sertifika',
+      giris: 'Giriş',
       canli: 'Canlı Yarışma',
       'canli-kur': 'Canlı Yarışma Kur',
       'canli-yonet': 'Canlı Yarışma',
@@ -289,6 +293,7 @@ function Kabuk() {
         {rota.ad === 'seri' && <SeriSayfasi />}
         {rota.ad === 'rota' && <RotaSayfasi />}
         {rota.ad === 'sertifika' && <SertifikaSayfasi sehirId={rota.sehirId} />}
+        {rota.ad === 'giris' && <GirisSayfasi />}
         {rota.ad === 'canli' && <CanliGirisSayfasi />}
         {rota.ad === 'canli-kur' && <CanliKurSayfasi />}
         {rota.ad === 'canli-yonet' && <CanliYonetSayfasi pin={rota.pin} />}

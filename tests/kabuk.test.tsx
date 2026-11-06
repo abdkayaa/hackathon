@@ -98,12 +98,13 @@ describe('uygulama kabuğu — erişilebilirlik', () => {
     await kabuguRenderEt();
     const nav = screen.getByRole('navigation', { name: /ana gezinme/i });
     const baglantilar = [...nav.querySelectorAll('a')];
-    // Çocuğun ana gezinmesi: Bugün, Yol, Keşfet, Defter.
+    // Ana gezinme: Bugün, Yol, Keşfet, Defter, Giriş.
     expect(baglantilar.map((a) => a.getAttribute('href'))).toEqual([
       '#/bugun',
       '#/yol',
       '#/kesfet',
       '#/defter',
+      '#/giris',
     ]);
     for (const b of baglantilar) expect(b.tagName).toBe('A');
   });

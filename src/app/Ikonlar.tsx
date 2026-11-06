@@ -38,12 +38,15 @@ import { House } from '@phosphor-icons/react/House';
 import { Jar } from '@phosphor-icons/react/Jar';
 import { Key } from '@phosphor-icons/react/Key';
 import { Lightbulb } from '@phosphor-icons/react/Lightbulb';
+import { Lightning } from '@phosphor-icons/react/Lightning';
 import { Lock } from '@phosphor-icons/react/Lock';
 import { MapTrifold } from '@phosphor-icons/react/MapTrifold';
 import { Medal } from '@phosphor-icons/react/Medal';
 import { Mosque } from '@phosphor-icons/react/Mosque';
 import { Path } from '@phosphor-icons/react/Path';
 import { Question } from '@phosphor-icons/react/Question';
+import { ShieldCheck } from '@phosphor-icons/react/ShieldCheck';
+import { SignIn } from '@phosphor-icons/react/SignIn';
 import { SpeakerHigh } from '@phosphor-icons/react/SpeakerHigh';
 import { Star } from '@phosphor-icons/react/Star';
 import { StarFour } from '@phosphor-icons/react/StarFour';
@@ -97,6 +100,9 @@ export const IkonCarsi = sar(Storefront);
 export const IkonTakvim = sar(CalendarCheck);
 export const IkonMadalya = sar(Medal);
 export const IkonBelge = sar(Certificate);
+export const IkonGiris = sar(SignIn);
+export const IkonYonetim = sar(ShieldCheck);
+export const IkonCanli = sar(Lightning);
 
 /* --- Göstergeler (renkli: seri safran, elmas mavi) ---------------------- */
 

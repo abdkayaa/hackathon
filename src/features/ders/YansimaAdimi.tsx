@@ -6,7 +6,6 @@
  */
 import type { Eser, YansimaAdimi as YansimaVerisi } from '@shared/types';
 import { VakifRontgeni } from './VakifRontgeni';
-import { DinleDugmesi } from './DinleDugmesi';
 
 interface Props {
   yansima: YansimaVerisi;
@@ -20,10 +19,7 @@ export function YansimaAdimi({ yansima, eser, eserYukleniyor, eserHatasi, onBiti
   return (
     <div className="yigin">
       <div className="kart ders-ozet">
-        <div className="ders-soru-kutusu">
-          <p className="etiket">Ders özeti</p>
-          <DinleDugmesi metin={yansima.ozet} />
-        </div>
+        <p className="etiket">Ders özeti</p>
         <p className="ders-ozet__metin">{yansima.ozet}</p>
       </div>
 

@@ -4,7 +4,7 @@
  * PDF: "Her gün 3–5 dakikalık bir ders: bir vakıf eseri, BEŞ ADIMLIK akış,
  * karışık egzersiz tipleri."
  *
- * Akış: 01 Merak (cezasız tahmin) → 02 Bağlam (öğretim) → 03 Perspektif
+ * Akış: 01 Merak (tahmin) → 02 Bağlam (öğretim) → 03 Perspektif
  * (tek karar anı) → 04 Geri çağırma (egzersizler) → 05 Yansıma (Vakıf Röntgeni).
  *
  * Erişilebilirlik (WCAG 2.2 AA — erişilebilirlik tasarımda değil ÜRÜNDE):

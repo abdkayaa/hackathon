@@ -8,7 +8,6 @@
  * söylenir. Sonda aynı ilçeden başka eserler önerilir (keşif sürsün).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { DinleDugmesi } from '../ders/DinleDugmesi';
 import { YasiyorRozeti } from '../merkez/YasiyorRozeti';
 import { BuradayimDugmesi } from '../muhur/BuradayimDugmesi';
 import { api } from '../../lib/api';
@@ -171,9 +170,6 @@ export function ArsivEserSayfasi({ arsivId }: { arsivId: string }) {
         </div>
       ) : null}
 
-      {/* Okuma güçlüğü olan çocuklar için: YALNIZCA kısa özeti Türkçe sesle
-          okur (sessiz modda ya da Türkçe ses yoksa düğme hiç çıkmaz). */}
-      {ozet ? <DinleDugmesi metin={`${eser.ad}. ${ozet}`} etiket="Hikâyesini dinle" /> : null}
 
       <div className="arsiv-metin arsiv-ozet">
         {ozet ? (
