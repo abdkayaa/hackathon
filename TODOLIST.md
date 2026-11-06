@@ -82,7 +82,7 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **Canlı öğrenme yolu ve animasyonlar (18 Ekim).** Köstik yolda yürüyor, yol altınla doluyor, kilitler kırılıyor, elmaslar uçuyor, ünite mührü, ders içi kıvılcımlar, kaydırma şovu. Ölçeklenebilir (esere özel çizim yok), hareketi azalt ayarına uyuyor. Ayrıntı: [docs/CALISMA-RAPORU-2026-10-18.md](docs/CALISMA-RAPORU-2026-10-18.md) §10.
 - [x] **Süzgeç paneli.** Arşiv ve harita süzgeçleri açılır kapanır panelde.
 - [x] **Harita onarımı ve Google benzeri görünüm (18 Ekim).** MapLibre 6'ya geçişten beri worker yüklenemiyordu, harita boş çiziliyordu (yayındaki sürümde de); düzeltildi. Vakıf ağı haritası ve keşif rotası artık OpenFreeMap "Liberty" altlığıyla: Türkçe sokak, mahalle ve yer adları. İnternet yoksa gömülü il/ilçe haritasına düşer. Kod: `src/lib/maplibreYukle.ts`, `src/features/harita/altlik.ts`.
-- [x] **Kaynaklı soru-cevap (Köstik sohbeti) — kaldırıldı (26 Ekim).** Başvuru PDF'inde böyle bir vaat yok; organizatör kuralı "PDF'te olmayan büyük özellik eklenmez". İstemci sohbeti, `POST /api/sor` ucu, korpus ve testleri repodan çıkarıldı. Maskot Köstik (marka) kalır.
+- [x] **Kaynaklı soru-cevap (Köstik sohbeti) — kaldırıldı (26 Ekim).** Başvuru PDF'inde böyle bir vaat yok; organizatör kuralı "PDF'te olmayan büyük özellik eklenmez". İstemci sohbeti, `POST /api/sor` ucu, korpus ve testleri repodan çıkarıldı. Maskot da 3 Kasım'da kaldırıldı.
 - [x] **Hâlâ yaşayan vakıflar.** Bugün hâlâ işleyen 17 eser var; her birinde kaynak metinden birebir alıntı bulunur. Rota: `#/kesfet/yasayan`. Ders ve arşiv sayfasında "bugün hâlâ…" rozeti çıkar.
 - [x] **Sahada mühür ("Buradayım").** Konum bir kez ve yalnızca cihazda ölçülür. Esere 150 m içindeysen deftere damga basılır. Konum saklanmaz.
 - [x] **Daha önce bitenler:** canlı sınıf yarışması (Kahoot tarzı), sınıf raporu, Günün Eseri, vakıf ağı haritası, Meraklısına arşivi, şehir sertifikası, Hayrat mı Akar mı?, Hatalarımı çalış, seri takvimi. Ayrıntılar: GECE-RAPORU §1–20.
@@ -115,6 +115,14 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **İçerik okuması (otomatik + örneklem).** 57 ders tarandı; 3 uzun cümle bölündü; 0 İngilizce kalıntı, 0 uzun paragraf. Rapor: `_calisma/_icerik-okuma-raporu.md`. Tam pedagojik insan okuması notu yukarıdaki "Açık işler"de.
 - [x] **Demo + savunma dokümanları.** `docs/DEMO.md` (3:50 + 3:00 kırpma, iki persona, Sınıf Röntgeni adımı) ve `docs/SAVUNMA-NOTLARI.md` (17+1 düzeltilmiş iddia, 16 jüri sorusu, kanıt dizini).
 - [x] **Kalan kararlar yazıldı:** TTS yapılmayacak · Bursa 80 hedefi yol haritası (57 MVP) · admin/öğretmen için ayrı giriş yok · dağıtım PWA · kombo/ses/titreşim mevcut hâliyle · zaman tüneli kaldırılmış kalır · 5 yeni arşiv referansı kaynağa bağlı ertelendi.
+
+---
+
+## 6 Kasım — final öncesi
+
+- [x] **Giriş sekmesi + canlı yarışma görünür (6 Kasım, `08e3fa9`).** Alt menüye **Giriş** eklendi; buradan "Canlı yarışma kur" (`#/canli/kur`) ve "Canlı yarışmaya katıl" (`#/canli`) açılır. Canlı yarışma çocuk akışından 26 Ekim'de çıkarılmıştı; yetişkin girişinde görünür. Ayrıca Dinle düğmeleri ve "Cezasız tahmin" kaldırıldı.
+- [x] **Geçmişten bugüne — eski/yeni fotoğraf (6 Kasım).** Ulucami'nin kamu malı (CC0) 1862 ve 1865–75 fotoğrafları, bugünkü görünümle Yansıma adımında kaydırıcıyla karşılaştırılır. Veri: `src/features/ders/gecmisFotograflari.ts` · görseller: `public/gecmis/` · bileşen: `GecmisKarsilastirma.tsx` · test: `tests/gecmis-karsilastirma.test.tsx`. Kaynak: eski fotoğraflar kamu malı, bugünkü fotoğraflar Vakıf Eserleri Envanteri arşivi.
+- [x] **Son doğrulama (6 Kasım):** **68 test dosyası / 697 test yeşil**, typecheck + build temiz (`npm run dogrula`); Vercel production deploy **Ready**.
 
 ---
 

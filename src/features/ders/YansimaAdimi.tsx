@@ -5,6 +5,7 @@
  * bilgi." Bu yüzden ekranda rozet değil, eserin ekonomik döngüsü gösterilir.
  */
 import type { Eser, YansimaAdimi as YansimaVerisi } from '@shared/types';
+import { GecmisKarsilastirma } from './GecmisKarsilastirma';
 import { VakifRontgeni } from './VakifRontgeni';
 
 interface Props {
@@ -32,6 +33,8 @@ export function YansimaAdimi({ yansima, eser, eserYukleniyor, eserHatasi, onBiti
         </p>
         <VakifRontgeni eser={eser} eserYukleniyor={eserYukleniyor} eserHatasi={eserHatasi} />
       </section>
+
+      <GecmisKarsilastirma eserId={eser?.id ?? null} />
 
       {/*
         Uzun açıklama ve künye "Büyükler için" bölümünde: çocuk ekranı tek

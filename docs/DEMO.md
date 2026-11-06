@@ -51,6 +51,8 @@ Herkes kendi bölümünü anlatır (şartname 5.2.3). Geçiş cümlesi: *"Şimdi
 **Belgeli ↔ belgesiz karşılaştırması (adres çubuğuyla, ~20 sn):**
 `#/ders/hatay-u1-d1` = Habib-i Neccar (iki liste, belgeli) ·
 `#/ders/bursa-u1-d1` = Ulucami (gelir dağılımı **belgelenememiştir**).
+> Ulucami Yansıma'sında **Geçmişten bugüne** kartı vardır: 1862 ve 1865–75
+> fotoğrafları bugünkü görünümle kaydırıcıdan karşılaştırılır (+15 sn, isteğe bağlı).
 > Ders kimlikleri seed sırasına bağlıdır: demo sabahı iki dersi açıp doğrula, yer imine ekle.
 
 ### B. Öğretmen akışı (tahtada) — ~45 sn

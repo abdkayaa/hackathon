@@ -1422,3 +1422,70 @@
   background: var(--vurgu-yumusak);
   color: var(--metin);
 }
+
+/* --- Geçmişten bugüne: tarihî fotoğraf ↔ bugünkü fotoğraf karşılaştırması ---
+   İki katman üst üste; alttaki <input type="range"> eski katmanın görünürlüğünü
+   belirler. Renkler yalnız jetonlardan; metin karşılığı figcaption'da. */
+.ders-gecmis__giris {
+  margin: 0 0 var(--b-4);
+  color: var(--metin-soluk);
+}
+.gecmis-karsilastirma {
+  margin: 0 0 var(--b-4);
+}
+.gecmis-karsilastirma:last-of-type {
+  margin-bottom: 0;
+}
+.gecmis-karsilastirma__cerceve {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose-sm);
+  background: var(--zemin-kart);
+}
+.gecmis-karsilastirma__cerceve img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gecmis-karsilastirma__eski {
+  position: absolute;
+  inset: 0;
+}
+.gecmis-karsilastirma__etiket {
+  position: absolute;
+  top: var(--b-2);
+  padding: 2px var(--b-2);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--kose-sm);
+  background: var(--zemin-kart);
+  color: var(--metin);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.gecmis-karsilastirma__etiket--eski {
+  left: var(--b-2);
+}
+.gecmis-karsilastirma__etiket--bugun {
+  right: var(--b-2);
+}
+.gecmis-karsilastirma__kontrol {
+  position: absolute;
+  inset: auto 0 var(--b-3);
+  display: flex;
+  justify-content: center;
+}
+.gecmis-karsilastirma__kaydirici {
+  width: min(80%, 320px);
+  accent-color: var(--vurgu);
+}
+.gecmis-karsilastirma__alt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--b-2);
+  justify-content: space-between;
+  margin-top: var(--b-2);
+}
