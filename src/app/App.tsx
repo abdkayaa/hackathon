@@ -9,6 +9,8 @@
 import { useEffect, useRef } from 'react';
 import { DurumSaglayici, useDurum, useSeviye } from './DurumSaglayici';
 import { HataSiniri } from './HataSiniri';
+import { HesapMenusu } from './HesapMenusu';
+import { useOturum } from '../lib/oturum';
 import { useRota, git, baslikAyarla } from '../lib/yonlendirme';
 import { YolSayfasi } from '../features/yol/YolSayfasi';
 import { DefterSayfasi } from '../features/defter/DefterSayfasi';
@@ -131,7 +133,28 @@ function Kabuk() {
   const rota = useRota();
   const { ilerleme, yol, hata, cevrimdisi, yukleniyor, carsi } = useDurum();
   const seviye = useSeviye();
+  const oturum = useOturum();
   const anaIcerik = useRef<HTMLElement>(null);
+  const ilkRota = useRef(true);
+
+  /**
+   * Üst çubuktaki avatar giriş durumunu gösterir. Giriş/çıkış panel içinde
+   * yapıldığı için oturum, panelin yaydığı `kokavi-oturum-degisti` olayında ve
+   * sayfa değişiminde yeniden okunur (sayfa yenilemeye gerek kalmaz).
+   */
+  useEffect(() => {
+    const tazele = () => void oturum.yenile();
+    window.addEventListener('kokavi-oturum-degisti', tazele);
+    return () => window.removeEventListener('kokavi-oturum-degisti', tazele);
+  }, [oturum.yenile]);
+
+  useEffect(() => {
+    if (ilkRota.current) {
+      ilkRota.current = false;
+      return;
+    }
+    void oturum.yenile();
+  }, [rota.ad, oturum.yenile]);
 
   // Sayfa değişince başlığı güncelle ve içeriğe odaklan (ekran okuyucu duyurusu)
   useEffect(() => {
@@ -230,16 +253,30 @@ function Kabuk() {
                 <ArtanSayi deger={ilerleme.elmas} anahtar="elmas" />
                 <span className="sr-only"> (Vakıf Çarşısı'na git)</span>
               </a>
-              <a
-                className="gosterge gosterge--profil"
-                href="#/profil"
-                title="Profil"
-                aria-current={rota.ad === 'profil' || rota.ad === 'carsi' || rota.ad === 'giris' ? 'page' : undefined}
-              >
-                <Avatar id={carsi.avatar} boyut={34} />
-                <span className="sr-only">Profil (seviye: {seviye.ad})</span>
-                <IkonSagOk boyut={16} className="gosterge__ok" />
-              </a>
+              {oturum.kullanici ? (
+                <HesapMenusu
+                  key={rota.ad}
+                  kullanici={oturum.kullanici}
+                  avatarId={carsi.avatar}
+                  onCikis={() => {
+                    void oturum.cikisYap().then(() => {
+                      window.dispatchEvent(new Event('kokavi-oturum-degisti'));
+                      git('profil');
+                    });
+                  }}
+                />
+              ) : (
+                <a
+                  className="gosterge gosterge--profil"
+                  href="#/profil"
+                  title="Profil"
+                  aria-current={rota.ad === 'profil' || rota.ad === 'carsi' || rota.ad === 'giris' ? 'page' : undefined}
+                >
+                  <Avatar id={carsi.avatar} boyut={34} />
+                  <span className="sr-only">Profil (seviye: {seviye.ad})</span>
+                  <IkonSagOk boyut={16} className="gosterge__ok" />
+                </a>
+              )}
             </div>
           </div>
 

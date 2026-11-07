@@ -232,6 +232,20 @@ function PanelIcerik({ kullanici, cikisYap }: PanelIcerikProps) {
 export function OgretmenPaneli() {
   const { kullanici, yukleniyor, girisYap, cikisYap } = useOturum();
 
+  // Üst çubuktaki avatar oturumu ayrı okuyor; giriş/çıkışta haber verilir.
+  const girisYapBildir = useCallback(
+    async (email: string, parola: string) => {
+      const sonuc = await girisYap(email, parola);
+      if (sonuc.tamam) window.dispatchEvent(new Event('kokavi-oturum-degisti'));
+      return sonuc;
+    },
+    [girisYap],
+  );
+  const cikisYapBildir = useCallback(async () => {
+    await cikisYap();
+    window.dispatchEvent(new Event('kokavi-oturum-degisti'));
+  }, [cikisYap]);
+
   if (yukleniyor) {
     return (
       <p className="metin-soluk" role="status">
@@ -241,8 +255,8 @@ export function OgretmenPaneli() {
   }
 
   if (!kullanici) {
-    return <GirisKapisi girisYap={girisYap} />;
+    return <GirisKapisi girisYap={girisYapBildir} />;
   }
 
-  return <PanelIcerik kullanici={kullanici} cikisYap={cikisYap} />;
+  return <PanelIcerik kullanici={kullanici} cikisYap={cikisYapBildir} />;
 }

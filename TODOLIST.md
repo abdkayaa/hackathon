@@ -174,6 +174,15 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **Yayın paketi:** `npm run build:vercel` yenilendi (`api/index.mjs` +477 satır; Redis oturum, 409 mesajı, arşiv uçları ve yeni şema tabloları bundle'da doğrulandı); `api/auth-schema.sql` güncel.
 - Bilinen kalan: keşfet haritasında tema seçici yok (istenmedi); port edilen UI testleri kaynak makinede 10 kırık raporlanmıştı (9 zaman aşımı + 1 eski `tema-gocu`) — burada tam paket yeşil.
 
+## 8 Kasım — avatar hesap menüsü: panele tek yerden dönüş (6. tur)
+
+- [x] **Sorun:** Öğretmen/yönetici girişinden sonra Bugün/Yol gibi bir sayfaya geçilince panele dönmek için Ayarlar → "Yetişkinler için" bölümüne inmek gerekiyordu (mobilde sayfa sonu).
+- [x] **Çözüm:** Üst çubuktaki avatar artık profil fotoğrafı gibi davranıyor: giriş yapılmışsa hesap menüsünü açıyor (`src/app/HesapMenusu.tsx`). Menüde ad + rol, **İçerik yönetimi** (`#/panel`, admin), **Öğretmen paneli** (`#/ogretmen`), **Profil**, **Çıkış yap** var. Giriş yoksa avatar eskisi gibi doğrudan `#/profil` bağlantısı — çocuk deneyimi değişmedi.
+- [x] **Tazeleme:** Giriş/çıkış panel içinde yapıldığı için `KorumaliPanel` ve `OgretmenPaneli` başarılı giriş/çıkışta `kokavi-oturum-degisti` olayı yayınlar; üst çubuk da sayfa değişiminde ve bu olayda `/api/auth/ben` ile oturumu yeniden okur. Sayfa yenilemeye gerek yok.
+- [x] **Erişilebilirlik:** `aria-haspopup="menu"` + `aria-expanded`, açılışta ilk öğe odaklanır, Esc kapatıp odağı avatara döndürür, dışarı tıklama kapatır, öğeler 44px, axe ihlali yok.
+- [x] **Testler:** `tests/hesap-menusu.test.tsx` (6: menü öğeleri, rol filtresi, odak/Esc, dışarı tıklama, axe, üst çubuk entegrasyonu). Tarayıcı doğrulaması: `_calisma/e2e/hesap-menusu-ui.cjs` 8/8 (giriş → Bugün → avatar → menü → panel, mobil taşma yok, Esc, çıkış). Ekran görüntüleri `_calisma/e2e/hesap/`.
+- [x] **Son doğrulama:** **87 test dosyası / 826 test yeşil**; `npm run dogrula` temiz.
+
 ---
 
 ## Nasıl çalışılır

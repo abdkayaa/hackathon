@@ -11,7 +11,7 @@
  * katmanı açılır; giriş başarılı olunca katman kapanır ve kullanıcı kaldığı
  * yerden kaydetmeyi yeniden deneyebilir.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useOturum } from '../../lib/oturum';
 import { baslikAyarla } from '../../lib/yonlendirme';
 import { IkonKilit, IkonUyari } from '../../app/Ikonlar';
@@ -35,6 +35,25 @@ export function KorumaliPanel({ eserId }: { eserId?: string }) {
    */
   const [oturumBitti, setOturumBitti] = useState(false);
 
+  /**
+   * Üst çubuktaki avatar giriş durumunu bu bileşenden bağımsız okuyor; giriş ve
+   * çıkışta `kokavi-oturum-degisti` olayı yayınlanır ki avatar anında
+   * hesap menüsüne dönsün (sayfa yenilemeden).
+   */
+  const girisYapBildir = useCallback(
+    async (email: string, parola: string) => {
+      const sonuc = await girisYap(email, parola);
+      if (sonuc.tamam) window.dispatchEvent(new Event('kokavi-oturum-degisti'));
+      return sonuc;
+    },
+    [girisYap],
+  );
+
+  const cikisYapBildir = useCallback(async () => {
+    await cikisYap();
+    window.dispatchEvent(new Event('kokavi-oturum-degisti'));
+  }, [cikisYap]);
+
   useEffect(() => {
     const dinleyici = () => setOturumBitti(true);
     window.addEventListener('kokavi-oturum-bitti', dinleyici);
@@ -52,7 +71,7 @@ export function KorumaliPanel({ eserId }: { eserId?: string }) {
   }, [yukleniyor, kullanici]);
 
   if (yukleniyor) return <Yukleniyor />;
-  if (!kullanici) return <GirisEkrani girisYap={girisYap} />;
+  if (!kullanici) return <GirisEkrani girisYap={girisYapBildir} />;
 
   if (kullanici.rol !== 'admin') {
     return (
@@ -62,7 +81,7 @@ export function KorumaliPanel({ eserId }: { eserId?: string }) {
           Bu bölüm yalnızca yöneticiler içindir. Giriş yaptığın hesabın rolü:{' '}
           <strong>{kullanici.rol}</strong>.
         </p>
-        <button type="button" className="dugme dugme--ikincil" onClick={() => void cikisYap()}>
+        <button type="button" className="dugme dugme--ikincil" onClick={() => void cikisYapBildir()}>
           Çıkış yap
         </button>
       </div>
@@ -78,7 +97,7 @@ export function KorumaliPanel({ eserId }: { eserId?: string }) {
         <span className="rozet">
           <IkonKilit boyut={16} /> {kullanici.ad} · {kullanici.rol}
         </span>
-        <button type="button" className="dugme dugme--ikincil" onClick={() => void cikisYap()}>
+        <button type="button" className="dugme dugme--ikincil" onClick={() => void cikisYapBildir()}>
           Çıkış yap
         </button>
       </div>
@@ -94,7 +113,7 @@ export function KorumaliPanel({ eserId }: { eserId?: string }) {
           </div>
           <GirisEkrani
             girisYap={async (email, parola) => {
-              const sonuc = await girisYap(email, parola);
+              const sonuc = await girisYapBildir(email, parola);
               if (sonuc.tamam) setOturumBitti(false);
               return sonuc;
             }}
