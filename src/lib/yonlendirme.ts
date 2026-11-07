@@ -37,6 +37,7 @@ export type Rota =
   | { ad: 'ogretmen' }
   | { ad: 'panel' }
   | { ad: 'panel-eser'; eserId: string }
+  | { ad: 'baslangic' }
   | { ad: 'bulunamadi'; yol: string };
 
 export function rotayiCoz(hash: string): Rota {
@@ -64,6 +65,8 @@ export function rotayiCoz(hash: string): Rota {
       return parcalar[1]
         ? { ad: 'arsiv-eser', arsivId: decodeURIComponent(parcalar[1]) }
         : { ad: 'arsiv' };
+    case 'baslangic':
+      return { ad: 'baslangic' };
     case 'ayarlar':
       return { ad: 'ayarlar' };
     case 'carsi':

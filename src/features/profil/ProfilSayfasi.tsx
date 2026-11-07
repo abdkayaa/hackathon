@@ -12,11 +12,14 @@ import {
   IkonAyarlar,
   IkonCarsi,
   IkonElmas,
+  IkonPusula,
   IkonSagOk,
   IkonSinif,
   IkonTakvim,
 } from '../../app/Ikonlar';
 import { TEMA_ETIKETLERI } from '../../lib/erisilebilirlik';
+import { hedefDersSayisi, tercihleriOku, tercihVarMi } from '../../lib/tercihler';
+import { SINIF_ADLARI } from '../giris/BaslangicSorulari';
 import { RozetGorseli, useKazanilanRozetler } from '../rozetler/Rozetler';
 import { rozetIlerlemesi } from '../rozetler/rozetMantigi';
 import './profil.css';
@@ -49,7 +52,18 @@ export function ProfilSayfasi() {
       ? Math.min(1, (seviye.sonrakiEsik - seviye.kalanDers) / seviye.sonrakiEsik)
       : 1;
 
+  const tercih = tercihleriOku();
+  const tercihOzeti = tercihVarMi()
+    ? [
+        tercih.sinif ? SINIF_ADLARI[tercih.sinif] : null,
+        tercih.gunlukHedef ? `Günde ${hedefDersSayisi(tercih.gunlukHedef)} ders` : 'Serbest tempo',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : 'Başlangıç sorularını yanıtla';
+
   const satirlar = [
+    { href: '#/baslangic', etiket: 'Tercihlerim', alt: tercihOzeti, Ikon: IkonPusula },
     {
       href: '#/ayarlar',
       etiket: 'Ayarlar',

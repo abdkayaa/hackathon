@@ -37,6 +37,7 @@ import { YasayanSayfasi } from '../features/merkez/YasayanSayfasi';
 import { ProfilSayfasi } from '../features/profil/ProfilSayfasi';
 import { Avatar, IkonAlev, IkonDefter, IkonElmas, IkonEv, IkonGiris, IkonPusula, IkonYol } from './Ikonlar';
 import { GirisSayfasi } from '../features/giris/GirisSayfasi';
+import { BaslangicSorulari } from '../features/giris/BaslangicSorulari';
 import './app.css';
 
 /**
@@ -70,6 +71,7 @@ const UST_SEKME: Partial<Record<string, string>> = {
   seri: 'defter',
   sertifika: 'defter',
   ayarlar: 'profil',
+  baslangic: 'bugun',
   carsi: 'profil',
   ogretmen: 'giris',
   'canli-kur': 'giris',
@@ -138,6 +140,7 @@ function Kabuk() {
       arsiv: 'Meraklısına Arşivi',
       'arsiv-eser': 'Arşiv',
       ayarlar: 'Ayarlar',
+      baslangic: 'Seni tanıyalım',
       carsi: 'Vakıf Çarşısı',
       sinif: 'Sınıf',
       'gunun-eseri': 'Günün Eseri',
@@ -294,6 +297,7 @@ function Kabuk() {
         {rota.ad === 'rota' && <RotaSayfasi />}
         {rota.ad === 'sertifika' && <SertifikaSayfasi sehirId={rota.sehirId} />}
         {rota.ad === 'giris' && <GirisSayfasi />}
+        {rota.ad === 'baslangic' && <BaslangicSorulari />}
         {rota.ad === 'canli' && <CanliGirisSayfasi />}
         {rota.ad === 'canli-kur' && <CanliKurSayfasi />}
         {rota.ad === 'canli-yonet' && <CanliYonetSayfasi pin={rota.pin} />}
