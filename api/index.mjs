@@ -258,8 +258,9 @@ async function eserKaydet(girdi) {
   const db2 = await veritabaniAl();
   const kalemler = girdi.gelirKalemleri ?? [];
   const durum = girdi.gelirDagilimiDurumu ?? (kalemler.some((k) => k.yuzde !== null) ? "belgeli" : "belge-bulunamadi");
-  await db2.query(
-    `INSERT INTO work (
+  await db2.transaction(async (tx) => {
+    await tx.query(
+      `INSERT INTO work (
         id, ad, ad_en, sehir_id, kulliye_id, tur, ilce, lat, lng,
         bani, bani_donem, yapim_yili, vakfiye_amaci, hizmet, bugun_ne_oldu,
         tarihce, tarihce_en,
@@ -288,39 +289,40 @@ async function eserKaydet(girdi) {
         dogrulama_notu = EXCLUDED.dogrulama_notu,
         yayinda = EXCLUDED.yayinda,
         updated_at = now()`,
-    [
-      girdi.id,
-      girdi.ad,
-      girdi.adEn ?? null,
-      girdi.sehirId,
-      girdi.kulliyeId ?? null,
-      girdi.tur,
-      girdi.ilce ?? null,
-      girdi.koordinat?.lat ?? null,
-      girdi.koordinat?.lng ?? null,
-      girdi.bani ?? null,
-      girdi.baniDonem ?? null,
-      girdi.yapimYili ?? null,
-      girdi.vakfiyeAmaci ?? null,
-      girdi.hizmet ?? null,
-      girdi.bugunNeOldu ?? null,
-      girdi.tarihce ?? null,
-      girdi.tarihceEn ?? null,
-      durum,
-      girdi.arsivNo ?? null,
-      JSON.stringify(girdi.kaynaklar ?? []),
-      girdi.dogrulamaNotu ?? null,
-      girdi.yayinda ?? false
-    ]
-  );
-  await db2.query(`DELETE FROM income_item WHERE work_id = $1`, [girdi.id]);
-  for (const [i, k] of kalemler.entries()) {
-    await db2.query(
-      `INSERT INTO income_item (work_id, kalem, yuzde, tip, kaynak, sira)
-       VALUES ($1,$2,$3,$4,$5,$6)`,
-      [girdi.id, k.kalem, k.yuzde, k.tip ?? null, k.kaynak ?? null, i]
+      [
+        girdi.id,
+        girdi.ad,
+        girdi.adEn ?? null,
+        girdi.sehirId,
+        girdi.kulliyeId ?? null,
+        girdi.tur,
+        girdi.ilce ?? null,
+        girdi.koordinat?.lat ?? null,
+        girdi.koordinat?.lng ?? null,
+        girdi.bani ?? null,
+        girdi.baniDonem ?? null,
+        girdi.yapimYili ?? null,
+        girdi.vakfiyeAmaci ?? null,
+        girdi.hizmet ?? null,
+        girdi.bugunNeOldu ?? null,
+        girdi.tarihce ?? null,
+        girdi.tarihceEn ?? null,
+        durum,
+        girdi.arsivNo ?? null,
+        JSON.stringify(girdi.kaynaklar ?? []),
+        girdi.dogrulamaNotu ?? null,
+        girdi.yayinda ?? false
+      ]
     );
-  }
+    await tx.query(`DELETE FROM income_item WHERE work_id = $1`, [girdi.id]);
+    for (const [i, k] of kalemler.entries()) {
+      await tx.query(
+        `INSERT INTO income_item (work_id, kalem, yuzde, tip, kaynak, sira)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+        [girdi.id, k.kalem, k.yuzde, k.tip ?? null, k.kaynak ?? null, i]
+      );
+    }
+  });
   const sonuc = await eserGetir(girdi.id);
   if (!sonuc) throw new Error("Eser kaydedilemedi");
   return sonuc;
@@ -344,6 +346,19 @@ async function sehirleriListele() {
 async function uniteListele(sehirId) {
   const satirlar = sehirId ? await sorgu(`SELECT * FROM unit WHERE sehir_id = $1 ORDER BY sira`, [sehirId]) : await sorgu(`SELECT * FROM unit ORDER BY sehir_id, sira`);
   return satirlar.map(uniteDonustur);
+}
+async function sehirGetir(id) {
+  const s = await tekSorgu(`SELECT * FROM city WHERE id = $1`, [id]);
+  return s ? sehirDonustur(s) : null;
+}
+async function uniteGetir(id) {
+  const s = await tekSorgu(`SELECT * FROM unit WHERE id = $1`, [id]);
+  return s ? uniteDonustur(s) : null;
+}
+async function kulliyeGetir(id) {
+  const s = await tekSorgu(`SELECT * FROM kulliye WHERE id = $1`, [id]);
+  if (!s) return null;
+  return { id: s.id, ad: s.ad, sehirId: s.sehir_id, bani: s.bani, aciklama: s.aciklama };
 }
 async function kulliyeListele() {
   const satirlar = await sorgu(`SELECT * FROM kulliye ORDER BY ad`);
@@ -504,32 +519,34 @@ function dersDonustur(s, egzersizler) {
 }
 async function dersKaydet(girdi) {
   const db2 = await veritabaniAl();
-  await db2.query(
-    `INSERT INTO lesson (id, unit_id, work_id, sira, merak, baglam, perspektif, yansima, updated_at)
+  await db2.transaction(async (tx) => {
+    await tx.query(
+      `INSERT INTO lesson (id, unit_id, work_id, sira, merak, baglam, perspektif, yansima, updated_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now())
      ON CONFLICT (id) DO UPDATE SET
        unit_id = EXCLUDED.unit_id, work_id = EXCLUDED.work_id, sira = EXCLUDED.sira,
        merak = EXCLUDED.merak, baglam = EXCLUDED.baglam,
        perspektif = EXCLUDED.perspektif, yansima = EXCLUDED.yansima, updated_at = now()`,
-    [
-      girdi.id,
-      girdi.uniteId,
-      girdi.eserId,
-      girdi.sira,
-      JSON.stringify(girdi.merak),
-      JSON.stringify(girdi.baglam),
-      JSON.stringify(girdi.perspektif),
-      JSON.stringify(girdi.yansima)
-    ]
-  );
-  await db2.query(`DELETE FROM exercise WHERE lesson_id = $1`, [girdi.id]);
-  for (const [i, e] of girdi.egzersizler.entries()) {
-    await db2.query(
-      `INSERT INTO exercise (id, lesson_id, tip, sira, veri, kaynak)
-       VALUES ($1,$2,$3,$4,$5,$6)`,
-      [e.id, girdi.id, e.tip, i, JSON.stringify(e.veri), e.kaynak ?? null]
+      [
+        girdi.id,
+        girdi.uniteId,
+        girdi.eserId,
+        girdi.sira,
+        JSON.stringify(girdi.merak),
+        JSON.stringify(girdi.baglam),
+        JSON.stringify(girdi.perspektif),
+        JSON.stringify(girdi.yansima)
+      ]
     );
-  }
+    await tx.query(`DELETE FROM exercise WHERE lesson_id = $1`, [girdi.id]);
+    for (const [i, e] of girdi.egzersizler.entries()) {
+      await tx.query(
+        `INSERT INTO exercise (id, lesson_id, tip, sira, veri, kaynak)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+        [e.id, girdi.id, e.tip, i, JSON.stringify(e.veri), e.kaynak ?? null]
+      );
+    }
+  });
   const sonuc = await dersGetir(girdi.id);
   if (!sonuc) throw new Error("Ders kaydedilemedi");
   return sonuc;
@@ -655,750 +672,34 @@ return 1
   }
 });
 
-// server/routes/public.ts
-async function genelUclar(app) {
-  app.get("/api/saglik", async () => ({
-    durum: "calisiyor",
-    depo: depoDurumu().tur,
-    zaman: (/* @__PURE__ */ new Date()).toISOString()
-  }));
-  app.get("/api/sehirler", async () => sehirleriListele());
-  app.get("/api/uniteler", async (istek) => {
-    const { sehir } = istek.query;
-    return uniteListele(sehir);
-  });
-  app.get("/api/kulliyeler", async () => kulliyeListele());
-  app.get("/api/yol", async () => {
-    const satirlar = await yolIskeleti();
-    const sehirler = /* @__PURE__ */ new Map();
-    for (const s of satirlar) {
-      if (!sehirler.has(s.sehir_id)) {
-        sehirler.set(s.sehir_id, {
-          sehirId: s.sehir_id,
-          ad: s.sehir_ad,
-          sira: Number(s.sehir_sira),
-          uniteler: /* @__PURE__ */ new Map()
-        });
-      }
-      const sehir = sehirler.get(s.sehir_id);
-      if (!sehir.uniteler.has(s.unite_id)) {
-        sehir.uniteler.set(s.unite_id, {
-          uniteId: s.unite_id,
-          ad: s.unite_ad,
-          sira: Number(s.unite_sira),
-          dersler: []
-        });
-      }
-      sehir.uniteler.get(s.unite_id).dersler.push({
-        dersId: s.ders_id,
-        eserId: s.eser_id,
-        eserAdi: s.eser_adi,
-        tur: s.tur,
-        sira: Number(s.sira)
-      });
-    }
-    return {
-      sehirler: [...sehirler.values()].sort((a, b) => a.sira - b.sira).map((s) => ({
-        ...s,
-        uniteler: [...s.uniteler.values()].sort((a, b) => a.sira - b.sira)
-      }))
-    };
-  });
-  app.get("/api/eserler", async (istek) => {
-    const { hepsi, sehir, tur } = istek.query;
-    return eserleriListele({ sadeceYayinda: hepsi !== "1", sehirId: sehir, tur });
-  });
-  app.get("/api/filtreler", async () => filtreSecenekleri());
-  app.get("/api/eserler/:id", async (istek, cevap) => {
-    const { id } = istek.params;
-    const eser = await eserGetir(id);
-    if (!eser) return cevap.code(404).send({ hata: "Eser bulunamadi" });
-    return eser;
-  });
-  app.get("/api/dersler", async () => dersleriListele());
-  app.get("/api/dersler/:id", async (istek, cevap) => {
-    const { id } = istek.params;
-    const ders = await dersGetir(id);
-    if (!ders) return cevap.code(404).send({ hata: "Ders bulunamadi" });
-    return ders;
-  });
+// server/redis.ts
+function redisAyari() {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  return url && token ? { url, token } : null;
 }
-var init_public = __esm({
-  "server/routes/public.ts"() {
-    init_eser();
-    init_yol();
-    init_ders();
-    init_depo();
-  }
-});
-
-// server/auth/parola.ts
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-function parolaHashle(parola) {
-  if (parola.length < 8) {
-    throw new Error("Parola en az 8 karakter olmal\u0131d\u0131r.");
-  }
-  const tuz = randomBytes(TUZ_UZUNLUK);
-  const ozet = scryptSync(parola.normalize("NFKC"), tuz, OZET_UZUNLUK, { N, r: R, p: P });
-  return `scrypt$${N}$${R}$${P}$${tuz.toString("base64")}$${ozet.toString("base64")}`;
-}
-function parolaDogrula(parola, kayitliOzet) {
-  try {
-    const parcalar = kayitliOzet.split("$");
-    if (parcalar.length !== 6 || parcalar[0] !== "scrypt") return false;
-    const n = Number(parcalar[1]);
-    const r = Number(parcalar[2]);
-    const p = Number(parcalar[3]);
-    const tuz = Buffer.from(parcalar[4], "base64");
-    const beklenen = Buffer.from(parcalar[5], "base64");
-    if (!Number.isFinite(n) || !Number.isFinite(r) || !Number.isFinite(p)) return false;
-    if (tuz.length === 0 || beklenen.length === 0) return false;
-    const hesaplanan = scryptSync(parola.normalize("NFKC"), tuz, beklenen.length, { N: n, r, p });
-    return timingSafeEqual(hesaplanan, beklenen);
-  } catch {
-    return false;
-  }
-}
-function parolaZayifMi(parola) {
-  const sorunlar = [];
-  if (parola.length < 8) sorunlar.push("En az 8 karakter olmal\u0131.");
-  if (!/[a-zçğıöşü]/.test(parola)) sorunlar.push("En az bir k\xFC\xE7\xFCk harf i\xE7ermeli.");
-  if (!/[A-ZÇĞİÖŞÜ]/.test(parola)) sorunlar.push("En az bir b\xFCy\xFCk harf i\xE7ermeli.");
-  if (!/[0-9]/.test(parola)) sorunlar.push("En az bir rakam i\xE7ermeli.");
-  if (/^(.)\1+$/.test(parola)) sorunlar.push("Tek karakter tekrar\u0131 olamaz.");
-  return sorunlar;
-}
-var N, R, P, TUZ_UZUNLUK, OZET_UZUNLUK;
-var init_parola = __esm({
-  "server/auth/parola.ts"() {
-    N = 16384;
-    R = 8;
-    P = 1;
-    TUZ_UZUNLUK = 16;
-    OZET_UZUNLUK = 64;
-  }
-});
-
-// server/auth/oturum.ts
-var oturum_exports = {};
-__export(oturum_exports, {
-  OTURUM_SURESI_MS: () => OTURUM_SURESI_MS,
-  basarisizDenemeSayisi: () => basarisizDenemeSayisi,
-  eskiDenemeleriTemizle: () => eskiDenemeleriTemizle,
-  girisDenemesiKaydet: () => girisDenemesiKaydet,
-  girisYap: () => girisYap,
-  kullaniciDurumDegistir: () => kullaniciDurumDegistir,
-  kullaniciGetir: () => kullaniciGetir,
-  kullaniciOlustur: () => kullaniciOlustur,
-  kullaniciOturumlariniBitir: () => kullaniciOturumlariniBitir,
-  kullaniciParolaDegistir: () => kullaniciParolaDegistir,
-  kullaniciVarMi: () => kullaniciVarMi,
-  kullanicilariListele: () => kullanicilariListele,
-  oturumBitir: () => oturumBitir,
-  oturumDogrula: () => oturumDogrula,
-  suresiGecmisOturumlariTemizle: () => suresiGecmisOturumlariTemizle
-});
-import { createHash, randomBytes as randomBytes2, randomUUID } from "node:crypto";
-function kullaniciyaCevir(s) {
-  return {
-    id: s.id,
-    email: s.email,
-    ad: s.ad,
-    rol: s.rol,
-    aktif: s.aktif,
-    sonGiris: s.son_giris,
-    createdAt: s.created_at
-  };
-}
-function tokenOzeti(token) {
-  return createHash("sha256").update(token).digest("hex");
-}
-async function kullaniciOlustur(girdi) {
-  const db2 = await veritabaniAl();
-  const id = randomUUID();
-  await db2.query(
-    `INSERT INTO app_user (id, email, ad, parola_hash, rol, aktif)
-     VALUES ($1, $2, $3, $4, $5, TRUE)`,
-    [id, girdi.email.trim(), girdi.ad.trim(), parolaHashle(girdi.parola), girdi.rol]
-  );
-  const olusan = await kullaniciGetir(id);
-  if (!olusan) throw new Error("Kullan\u0131c\u0131 olu\u015Fturulamad\u0131");
-  return olusan;
-}
-async function kullaniciGetir(id) {
-  const s = await tekSorgu(`SELECT * FROM app_user WHERE id = $1`, [id]);
-  return s ? kullaniciyaCevir(s) : null;
-}
-async function kullaniciSatiriEmailIle(email) {
-  return tekSorgu(`SELECT * FROM app_user WHERE LOWER(email) = LOWER($1)`, [
-    email.trim()
-  ]);
-}
-async function kullaniciVarMi(email) {
-  return await kullaniciSatiriEmailIle(email) !== null;
-}
-async function kullanicilariListele() {
-  const satirlar = await sorgu(`SELECT * FROM app_user ORDER BY created_at`);
-  return satirlar.map(kullaniciyaCevir);
-}
-async function kullaniciDurumDegistir(id, aktif) {
-  const db2 = await veritabaniAl();
-  const sonuc = await db2.query(
-    `UPDATE app_user SET aktif = $2, updated_at = NOW() WHERE id = $1`,
-    [id, aktif]
-  );
-  return (sonuc.affectedRows ?? 0) > 0;
-}
-async function kullaniciParolaDegistir(id, yeniParola) {
-  const db2 = await veritabaniAl();
-  const sonuc = await db2.query(
-    `UPDATE app_user SET parola_hash = $2, updated_at = NOW() WHERE id = $1`,
-    [id, parolaHashle(yeniParola)]
-  );
-  await db2.query(`DELETE FROM session WHERE user_id = $1`, [id]);
-  return (sonuc.affectedRows ?? 0) > 0;
-}
-async function girisYap(email, parola, userAgent) {
-  const satir = await kullaniciSatiriEmailIle(email);
-  const ozet = satir?.parola_hash ?? "scrypt$16384$8$1$AAAA$AAAA";
-  const parolaDogru = parolaDogrula(parola, ozet);
-  if (!satir || !parolaDogru || !satir.aktif) {
-    await girisDenemesiKaydet(email, false);
-    return null;
-  }
-  const db2 = await veritabaniAl();
-  const token = randomBytes2(32).toString("base64url");
-  const gecerlilikSonu = new Date(Date.now() + OTURUM_SURESI_MS);
-  await db2.query(
-    `INSERT INTO session (token_hash, user_id, expires_at, user_agent)
-     VALUES ($1, $2, $3, $4)`,
-    [tokenOzeti(token), satir.id, gecerlilikSonu.toISOString(), userAgent?.slice(0, 200) ?? null]
-  );
-  await db2.query(`UPDATE app_user SET son_giris = NOW() WHERE id = $1`, [satir.id]);
-  await girisDenemesiKaydet(email, true);
-  return { token, gecerlilikSonu, kullanici: kullaniciyaCevir(satir) };
-}
-async function oturumDogrula(token) {
-  if (!token || token.length < 20) return null;
-  const satir = await tekSorgu(
-    `SELECT user_id, expires_at FROM session WHERE token_hash = $1`,
-    [tokenOzeti(token)]
-  );
-  if (!satir) return null;
-  if (new Date(satir.expires_at).getTime() < Date.now()) {
-    await oturumBitir(token);
-    return null;
-  }
-  const kullanici = await kullaniciGetir(satir.user_id);
-  if (!kullanici || !kullanici.aktif) {
-    await oturumBitir(token);
-    return null;
-  }
-  return kullanici;
-}
-async function oturumBitir(token) {
-  const db2 = await veritabaniAl();
-  await db2.query(`DELETE FROM session WHERE token_hash = $1`, [tokenOzeti(token)]);
-}
-async function kullaniciOturumlariniBitir(userId) {
-  const db2 = await veritabaniAl();
-  await db2.query(`DELETE FROM session WHERE user_id = $1`, [userId]);
-}
-async function suresiGecmisOturumlariTemizle() {
-  const db2 = await veritabaniAl();
-  const sonuc = await db2.query(`DELETE FROM session WHERE expires_at < NOW()`);
-  return sonuc.affectedRows ?? 0;
-}
-async function girisDenemesiKaydet(email, basarili) {
-  const db2 = await veritabaniAl();
-  await db2.query(`INSERT INTO login_attempt (email, basarili) VALUES ($1, $2)`, [
-    email.slice(0, 200),
-    basarili
-  ]);
-}
-async function basarisizDenemeSayisi(email, pencereDakika = 15) {
-  const satir = await tekSorgu(
-    `SELECT count(*)::int AS sayi
-       FROM login_attempt
-      WHERE LOWER(email) = LOWER($1)
-        AND basarili = FALSE
-        AND created_at > NOW() - ($2 || ' minutes')::interval`,
-    [email, String(pencereDakika)]
-  );
-  return satir?.sayi ?? 0;
-}
-async function eskiDenemeleriTemizle(gunOnce = 7) {
-  const db2 = await veritabaniAl();
-  await db2.query(`DELETE FROM login_attempt WHERE created_at < NOW() - ($1 || ' days')::interval`, [
-    String(gunOnce)
-  ]);
-}
-var OTURUM_SURESI_MS;
-var init_oturum = __esm({
-  "server/auth/oturum.ts"() {
-    init_db();
-    init_parola();
-    OTURUM_SURESI_MS = 8 * 60 * 60 * 1e3;
-  }
-});
-
-// server/auth/koruma.ts
-function belirtecAl(istek) {
-  const cerez = istek.cookies?.[OTURUM_CEREZ_ADI];
-  if (cerez) return cerez;
-  const baslik2 = istek.headers.authorization;
-  if (baslik2?.startsWith("Bearer ")) return baslik2.slice(7).trim();
-  return null;
-}
-async function kimlikCoz(istek) {
-  const belirtec = belirtecAl(istek);
-  if (!belirtec) return;
-  const kullanici = await oturumDogrula(belirtec);
-  if (kullanici) istek.kullanici = kullanici;
-}
-async function oturumGerekli(istek, cevap) {
-  await kimlikCoz(istek);
-  if (!istek.kullanici) {
-    await cevap.code(401).send({
-      hata: "Bu i\u015Flem i\xE7in giri\u015F yapmal\u0131s\u0131n.",
-      kod: "GIRIS_GEREKLI"
-    });
-  }
-}
-async function yoneticiGerekli(istek, cevap) {
-  await kimlikCoz(istek);
-  if (!istek.kullanici) {
-    await cevap.code(401).send({
-      hata: "Bu i\u015Flem i\xE7in giri\u015F yapmal\u0131s\u0131n.",
-      kod: "GIRIS_GEREKLI"
-    });
-    return;
-  }
-  if (istek.kullanici.rol !== "admin") {
-    await cevap.code(403).send({
-      hata: "Bu i\u015Flem i\xE7in yetkin yok.",
-      kod: "YETKI_YOK"
-    });
-  }
-}
-var OTURUM_CEREZ_ADI;
-var init_koruma = __esm({
-  "server/auth/koruma.ts"() {
-    init_oturum();
-    OTURUM_CEREZ_ADI = "kokavi_oturum";
-  }
-});
-
-// server/routes/admin.ts
-function zorunlu(deger, alan) {
-  if (typeof deger !== "string" || deger.trim() === "") {
-    throw new DogrulamaHatasi(`"${alan}" alan\u0131 zorunludur.`);
-  }
-  return deger.trim();
-}
-function sayi(deger, alan) {
-  const n = typeof deger === "string" ? Number(deger) : deger;
-  if (typeof n !== "number" || !Number.isFinite(n)) {
-    throw new DogrulamaHatasi(`"${alan}" say\u0131 olmal\u0131d\u0131r.`);
-  }
-  return n;
-}
-function hataYanit(cevap, hata) {
-  if (hata instanceof DogrulamaHatasi) {
-    return cevap.code(400).send({ hata: hata.message });
-  }
-  const mesaj = hata instanceof Error ? hata.message : String(hata);
-  if (mesaj.includes("duplicate key")) {
-    return cevap.code(409).send({ hata: "Bu kay\u0131t zaten var (kimlik veya s\u0131ra \xE7ak\u0131\u015Fmas\u0131)." });
-  }
-  if (mesaj.includes("foreign key")) {
-    return cevap.code(400).send({ hata: "\u0130li\u015Fkili kay\u0131t bulunamad\u0131 (\u015Fehir/\xFCnite/eser)." });
-  }
-  return cevap.code(500).send({ hata: "Sunucu hatas\u0131", detay: mesaj });
-}
-async function yonetimUclari(app) {
-  app.addHook("preHandler", yoneticiGerekli);
-  app.get("/api/yonetim/istatistik", async () => istatistikler());
-  app.post("/api/yonetim/sehirler", async (istek, cevap) => {
-    try {
-      const g = istek.body;
-      const sonuc = await sehirKaydet({
-        id: zorunlu(g.id, "id"),
-        ad: zorunlu(g.ad, "ad"),
-        sira: sayi(g.sira, "sira"),
-        aktif: g.aktif === void 0 ? true : Boolean(g.aktif)
-      });
-      return cevap.code(201).send(sonuc);
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.post("/api/yonetim/kulliyeler", async (istek, cevap) => {
-    try {
-      const g = istek.body;
-      await kulliyeKaydet({
-        id: zorunlu(g.id, "id"),
-        ad: zorunlu(g.ad, "ad"),
-        sehirId: zorunlu(g.sehirId, "sehirId"),
-        bani: g.bani ?? null,
-        aciklama: g.aciklama ?? null
-      });
-      return cevap.code(201).send({ tamam: true });
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.post("/api/yonetim/uniteler", async (istek, cevap) => {
-    try {
-      const g = istek.body;
-      const sonuc = await uniteKaydet({
-        id: zorunlu(g.id, "id"),
-        sehirId: zorunlu(g.sehirId, "sehirId"),
-        ad: zorunlu(g.ad, "ad"),
-        sira: sayi(g.sira, "sira"),
-        aciklama: g.aciklama ?? null
-      });
-      return cevap.code(201).send(sonuc);
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.delete("/api/yonetim/uniteler/:id", async (istek, cevap) => {
-    try {
-      const { id } = istek.params;
-      const silindi = await uniteSil(id);
-      if (!silindi) return cevap.code(404).send({ hata: "\xDCnite bulunamad\u0131" });
-      return { tamam: true };
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.post("/api/yonetim/eserler", async (istek, cevap) => {
-    try {
-      const girdi = eserGirdisiDogrula(istek.body);
-      const sonuc = await eserKaydet(girdi);
-      return cevap.code(201).send(sonuc);
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.put("/api/yonetim/eserler/:id", async (istek, cevap) => {
-    try {
-      const { id } = istek.params;
-      if (!await eserGetir(id)) return cevap.code(404).send({ hata: "Eser bulunamad\u0131" });
-      const girdi = eserGirdisiDogrula({ ...istek.body, id });
-      return await eserKaydet(girdi);
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.delete("/api/yonetim/eserler/:id", async (istek, cevap) => {
-    try {
-      const { id } = istek.params;
-      const silindi = await eserSil(id);
-      if (!silindi) return cevap.code(404).send({ hata: "Eser bulunamad\u0131" });
-      return { tamam: true };
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.post("/api/yonetim/dersler", async (istek, cevap) => {
-    try {
-      const girdi = dersGirdisiDogrula(istek.body);
-      const sonuc = await dersKaydet(girdi);
-      return cevap.code(201).send(sonuc);
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.put("/api/yonetim/dersler/:id", async (istek, cevap) => {
-    try {
-      const { id } = istek.params;
-      const girdi = dersGirdisiDogrula({ ...istek.body, id });
-      return await dersKaydet(girdi);
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-  app.delete("/api/yonetim/dersler/:id", async (istek, cevap) => {
-    try {
-      const { id } = istek.params;
-      const silindi = await dersSil(id);
-      if (!silindi) return cevap.code(404).send({ hata: "Ders bulunamad\u0131" });
-      return { tamam: true };
-    } catch (hata) {
-      return hataYanit(cevap, hata);
-    }
-  });
-}
-function eserGirdisiDogrula(g) {
-  const durum = g.gelirDagilimiDurumu;
-  if (durum !== void 0 && !GECERLI_GELIR_DURUMLARI.includes(durum)) {
-    throw new DogrulamaHatasi(
-      `"gelirDagilimiDurumu" \u015Funlardan biri olmal\u0131: ${GECERLI_GELIR_DURUMLARI.join(", ")}`
-    );
-  }
-  const hamKalemler = Array.isArray(g.gelirKalemleri) ? g.gelirKalemleri : [];
-  const gelirKalemleri = hamKalemler.map((k, i) => {
-    const kalem = k;
-    const yuzde = kalem.yuzde;
-    if (yuzde !== null && yuzde !== void 0) {
-      const n = Number(yuzde);
-      if (!Number.isFinite(n) || n < 0 || n > 100) {
-        throw new DogrulamaHatasi(`Gelir kalemi #${i + 1}: y\xFCzde 0-100 aras\u0131nda olmal\u0131d\u0131r.`);
-      }
-    }
-    const tipHam = kalem.tip;
-    if (tipHam !== null && tipHam !== void 0 && !GECERLI_GELIR_TIPLERI.includes(tipHam)) {
-      throw new DogrulamaHatasi(
-        `Gelir kalemi #${i + 1}: "tip" \u015Funlardan biri olmal\u0131: ${GECERLI_GELIR_TIPLERI.join(", ")}`
-      );
-    }
-    return {
-      kalem: zorunlu(kalem.kalem, `gelirKalemleri[${i}].kalem`),
-      yuzde: yuzde === null || yuzde === void 0 ? null : Number(yuzde),
-      tip: tipHam === null || tipHam === void 0 ? null : tipHam,
-      kaynak: kalem.kaynak ?? null
-    };
-  });
-  const koordinatHam = g.koordinat;
-  const koordinat = koordinatHam && koordinatHam.lat !== void 0 && koordinatHam.lng !== void 0 ? { lat: sayi(koordinatHam.lat, "koordinat.lat"), lng: sayi(koordinatHam.lng, "koordinat.lng") } : null;
-  return {
-    id: zorunlu(g.id, "id"),
-    ad: zorunlu(g.ad, "ad"),
-    adEn: g.adEn ?? null,
-    sehirId: zorunlu(g.sehirId, "sehirId"),
-    kulliyeId: g.kulliyeId ?? null,
-    tur: zorunlu(g.tur, "tur"),
-    ilce: g.ilce ?? null,
-    koordinat,
-    bani: g.bani ?? null,
-    baniDonem: g.baniDonem ?? null,
-    yapimYili: g.yapimYili ?? null,
-    vakfiyeAmaci: g.vakfiyeAmaci ?? null,
-    hizmet: g.hizmet ?? null,
-    bugunNeOldu: g.bugunNeOldu ?? null,
-    // Bilgi Notu veri alanı: "tarihçe, Türkçe ve İngilizce metinler"
-    tarihce: g.tarihce ?? null,
-    tarihceEn: g.tarihceEn ?? null,
-    gelirDagilimiDurumu: durum,
-    arsivNo: g.arsivNo ?? null,
-    kaynaklar: Array.isArray(g.kaynaklar) ? g.kaynaklar : [],
-    dogrulamaNotu: g.dogrulamaNotu ?? null,
-    yayinda: g.yayinda === void 0 ? false : Boolean(g.yayinda),
-    gelirKalemleri
-  };
-}
-function dersGirdisiDogrula(g) {
-  for (const adim of ["merak", "baglam", "perspektif", "yansima"]) {
-    const deger = g[adim];
-    if (!deger || typeof deger !== "object") {
-      throw new DogrulamaHatasi(`"${adim}" ad\u0131m\u0131 zorunludur.`);
-    }
-  }
-  const hamEgzersizler = Array.isArray(g.egzersizler) ? g.egzersizler : [];
-  if (hamEgzersizler.length === 0) {
-    throw new DogrulamaHatasi("En az bir egzersiz gereklidir (04 \xB7 Geri \xE7a\u011F\u0131rma ad\u0131m\u0131).");
-  }
-  const egzersizler = hamEgzersizler.map((e, i) => {
-    const eg = e;
-    const tip = eg.tip;
-    if (!GECERLI_TIPLER.includes(tip)) {
-      throw new DogrulamaHatasi(
-        `Egzersiz #${i + 1}: tip \u015Funlardan biri olmal\u0131: ${GECERLI_TIPLER.join(", ")}`
-      );
-    }
-    if (!eg.veri || typeof eg.veri !== "object") {
-      throw new DogrulamaHatasi(`Egzersiz #${i + 1}: "veri" zorunludur.`);
-    }
-    return {
-      id: zorunlu(eg.id, `egzersizler[${i}].id`),
-      tip,
-      veri: eg.veri,
-      kaynak: eg.kaynak ?? null
-    };
-  });
-  return {
-    id: zorunlu(g.id, "id"),
-    uniteId: zorunlu(g.uniteId, "uniteId"),
-    eserId: zorunlu(g.eserId, "eserId"),
-    sira: sayi(g.sira, "sira"),
-    merak: g.merak,
-    baglam: g.baglam,
-    perspektif: g.perspektif,
-    yansima: g.yansima,
-    egzersizler
-  };
-}
-var GECERLI_TIPLER, GECERLI_GELIR_DURUMLARI, GECERLI_GELIR_TIPLERI, DogrulamaHatasi;
-var init_admin = __esm({
-  "server/routes/admin.ts"() {
-    init_eser();
-    init_yol();
-    init_ders();
-    init_koruma();
-    GECERLI_TIPLER = ["eslestir", "sirala", "bosluk-doldur", "eser-tani"];
-    GECERLI_GELIR_DURUMLARI = ["belgeli", "belge-bulunamadi"];
-    GECERLI_GELIR_TIPLERI = ["gelir", "gider"];
-    DogrulamaHatasi = class extends Error {
-    };
-  }
-});
-
-// server/routes/auth.ts
-function zorunlu2(deger, alan) {
-  if (typeof deger !== "string" || deger.trim() === "") {
-    throw new DogrulamaHatasi2(`"${alan}" alan\u0131 zorunludur.`);
-  }
-  return deger.trim();
-}
-function emailDogrula(email) {
-  const temiz = email.trim();
-  if (temiz.length > 254) throw new DogrulamaHatasi2("E-posta \xE7ok uzun.");
-  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(temiz)) {
-    throw new DogrulamaHatasi2("Ge\xE7erli bir e-posta adresi gir.");
-  }
-  return temiz;
-}
-function hataYanit2(cevap, hata) {
-  if (hata instanceof DogrulamaHatasi2) {
-    return cevap.code(400).send({ hata: hata.message });
-  }
-  const mesaj = hata instanceof Error ? hata.message : String(hata);
-  if (mesaj.includes("duplicate key") || mesaj.includes("idx_app_user_email")) {
-    return cevap.code(409).send({ hata: "Bu e-posta ile bir hesap zaten var." });
-  }
-  return cevap.code(500).send({ hata: "Sunucu hatas\u0131" });
-}
-async function authUclari(app) {
-  app.post(
-    "/api/auth/giris",
-    {
-      config: {
-        // Hız sınırı: aynı IP'den dakikada en fazla 10 giriş denemesi.
-        rateLimit: { max: 10, timeWindow: "1 minute" }
-      }
+async function redisKomut(...komut) {
+  const ayar = redisAyari();
+  if (!ayar) return null;
+  const yanit = await fetch(ayar.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${ayar.token}`,
+      "Content-Type": "application/json"
     },
-    async (istek, cevap) => {
-      try {
-        const govde = istek.body;
-        const email = emailDogrula(zorunlu2(govde.email, "email"));
-        const parola = zorunlu2(govde.parola, "parola");
-        const basarisiz = await basarisizDenemeSayisi(email, PENCERE_DAKIKA);
-        if (basarisiz >= BASARISIZ_ESIK) {
-          return cevap.code(429).send({
-            hata: `\xC7ok fazla ba\u015Far\u0131s\u0131z deneme. ${PENCERE_DAKIKA} dakika sonra tekrar dene.`,
-            kod: "COK_FAZLA_DENEME"
-          });
-        }
-        const sonuc = await girisYap(email, parola, istek.headers["user-agent"]);
-        if (!sonuc) {
-          return cevap.code(401).send({
-            hata: "E-posta veya parola hatal\u0131.",
-            kod: "KIMLIK_HATASI",
-            kalanDeneme: Math.max(0, BASARISIZ_ESIK - basarisiz - 1)
-          });
-        }
-        cevap.setCookie(OTURUM_CEREZ_ADI, sonuc.token, {
-          path: "/",
-          httpOnly: true,
-          sameSite: "strict",
-          secure: process.env.NODE_ENV === "production",
-          maxAge: Math.floor(OTURUM_SURESI_MS / 1e3)
-        });
-        return { kullanici: sonuc.kullanici, belirtec: sonuc.token };
-      } catch (hata) {
-        return hataYanit2(cevap, hata);
-      }
-    }
-  );
-  app.post("/api/auth/cikis", async (istek, cevap) => {
-    const belirtec = belirtecAl(istek);
-    if (belirtec) await oturumBitir(belirtec);
-    cevap.clearCookie(OTURUM_CEREZ_ADI, { path: "/" });
-    return { tamam: true };
+    body: JSON.stringify(komut.map(String)),
+    signal: AbortSignal.timeout(IStek_ZAMAN_ASIMI_MS)
   });
-  app.get("/api/auth/ben", { preHandler: oturumGerekli }, async (istek) => ({
-    kullanici: istek.kullanici
-  }));
-  app.post("/api/auth/parola", { preHandler: oturumGerekli }, async (istek, cevap) => {
-    try {
-      const govde = istek.body;
-      const yeni = zorunlu2(govde.yeniParola, "yeniParola");
-      const sorunlar = parolaZayifMi(yeni);
-      if (sorunlar.length) {
-        return cevap.code(400).send({ hata: "Parola zay\u0131f.", detay: sorunlar });
-      }
-      await kullaniciParolaDegistir(istek.kullanici.id, yeni);
-      cevap.clearCookie(OTURUM_CEREZ_ADI, { path: "/" });
-      return { tamam: true, mesaj: "Parola de\u011Fi\u015Fti. Yeniden giri\u015F yapmal\u0131s\u0131n." };
-    } catch (hata) {
-      return hataYanit2(cevap, hata);
-    }
-  });
-  app.get(
-    "/api/yonetim/kullanicilar",
-    { preHandler: yoneticiGerekli },
-    async () => kullanicilariListele()
-  );
-  app.post("/api/yonetim/kullanicilar", { preHandler: yoneticiGerekli }, async (istek, cevap) => {
-    try {
-      const govde = istek.body;
-      const email = emailDogrula(zorunlu2(govde.email, "email"));
-      const ad = zorunlu2(govde.ad, "ad");
-      const parola = zorunlu2(govde.parola, "parola");
-      const rol = govde.rol ?? "ogretmen";
-      if (!GECERLI_ROLLER.includes(rol)) {
-        throw new DogrulamaHatasi2(`"rol" \u015Funlardan biri olmal\u0131: ${GECERLI_ROLLER.join(", ")}`);
-      }
-      const sorunlar = parolaZayifMi(parola);
-      if (sorunlar.length) {
-        return cevap.code(400).send({ hata: "Parola zay\u0131f.", detay: sorunlar });
-      }
-      if (await kullaniciVarMi(email)) {
-        return cevap.code(409).send({ hata: "Bu e-posta ile bir hesap zaten var." });
-      }
-      const kullanici = await kullaniciOlustur({ email, ad, parola, rol });
-      return cevap.code(201).send(kullanici);
-    } catch (hata) {
-      return hataYanit2(cevap, hata);
-    }
-  });
-  app.patch("/api/yonetim/kullanicilar/:id", { preHandler: yoneticiGerekli }, async (istek, cevap) => {
-    try {
-      const { id } = istek.params;
-      const govde = istek.body;
-      if (id === istek.kullanici.id && govde.aktif === false) {
-        return cevap.code(400).send({ hata: "Kendi hesab\u0131n\u0131 kapatamazs\u0131n." });
-      }
-      if (typeof govde.aktif !== "boolean") {
-        throw new DogrulamaHatasi2('"aktif" alan\u0131 true/false olmal\u0131d\u0131r.');
-      }
-      if (!await kullaniciGetir(id)) {
-        return cevap.code(404).send({ hata: "Kullan\u0131c\u0131 bulunamad\u0131." });
-      }
-      await kullaniciDurumDegistir(id, govde.aktif);
-      if (!govde.aktif) {
-        const { kullaniciOturumlariniBitir: kullaniciOturumlariniBitir2 } = await Promise.resolve().then(() => (init_oturum(), oturum_exports));
-        await kullaniciOturumlariniBitir2(id);
-      }
-      return { tamam: true };
-    } catch (hata) {
-      return hataYanit2(cevap, hata);
-    }
-  });
+  const govde = await yanit.json();
+  if (!yanit.ok || govde.error) {
+    throw new Error(`Redis hatas\u0131: ${govde.error ?? yanit.status}`);
+  }
+  return govde.result ?? null;
 }
-var BASARISIZ_ESIK, PENCERE_DAKIKA, GECERLI_ROLLER, DogrulamaHatasi2;
-var init_auth = __esm({
-  "server/routes/auth.ts"() {
-    init_oturum();
-    init_koruma();
-    init_parola();
-    BASARISIZ_ESIK = 10;
-    PENCERE_DAKIKA = 15;
-    GECERLI_ROLLER = ["admin", "ogretmen"];
-    DogrulamaHatasi2 = class extends Error {
-    };
+var IStek_ZAMAN_ASIMI_MS;
+var init_redis = __esm({
+  "server/redis.ts"() {
+    IStek_ZAMAN_ASIMI_MS = 4e3;
   }
 });
 
@@ -1462,6 +763,14 @@ async function sinifOlustur(ogretmenId, ad) {
   }
   throw new Error("S\u0131n\u0131f kodu \xFCretilemedi, tekrar dene.");
 }
+async function sinifEkle(kod, ogretmenId, ad) {
+  const db2 = await veritabaniAl();
+  await db2.query(
+    `INSERT INTO class_code (kod, ogretmen_id, ad) VALUES ($1, $2, $3)
+     ON CONFLICT (kod) DO NOTHING`,
+    [kod, ogretmenId, ad.trim().slice(0, 120)]
+  );
+}
 async function sinifGetir(kod) {
   const normal = koduNormalle(kod);
   if (!normal) return null;
@@ -1485,11 +794,11 @@ async function ogretmenSiniflari(ogretmenId) {
     createdAt: s.created_at
   }));
 }
-async function sinifDurumDegistir(kod, aktif) {
+async function sinifDurumDegistir(kod, aktif2) {
   const normal = koduNormalle(kod);
   if (!normal) return false;
   const db2 = await veritabaniAl();
-  const sonuc = await db2.query(`UPDATE class_code SET aktif = $2 WHERE kod = $1`, [normal, aktif]);
+  const sonuc = await db2.query(`UPDATE class_code SET aktif = $2 WHERE kod = $1`, [normal, aktif2]);
   return (sonuc.affectedRows ?? 0) > 0;
 }
 async function tamamlamaKaydet(kod, dersId) {
@@ -1683,6 +992,1061 @@ var init_sinif = __esm({
   }
 });
 
+// server/auth/parola.ts
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+function parolaHashle(parola) {
+  if (parola.length < 8) {
+    throw new Error("Parola en az 8 karakter olmal\u0131d\u0131r.");
+  }
+  const tuz = randomBytes(TUZ_UZUNLUK);
+  const ozet = scryptSync(parola.normalize("NFKC"), tuz, OZET_UZUNLUK, { N, r: R, p: P });
+  return `scrypt$${N}$${R}$${P}$${tuz.toString("base64")}$${ozet.toString("base64")}`;
+}
+function parolaDogrula(parola, kayitliOzet) {
+  try {
+    const parcalar = kayitliOzet.split("$");
+    if (parcalar.length !== 6 || parcalar[0] !== "scrypt") return false;
+    const n = Number(parcalar[1]);
+    const r = Number(parcalar[2]);
+    const p = Number(parcalar[3]);
+    const tuz = Buffer.from(parcalar[4], "base64");
+    const beklenen = Buffer.from(parcalar[5], "base64");
+    if (!Number.isFinite(n) || !Number.isFinite(r) || !Number.isFinite(p)) return false;
+    if (tuz.length === 0 || beklenen.length === 0) return false;
+    const hesaplanan = scryptSync(parola.normalize("NFKC"), tuz, beklenen.length, { N: n, r, p });
+    return timingSafeEqual(hesaplanan, beklenen);
+  } catch {
+    return false;
+  }
+}
+function parolaZayifMi(parola) {
+  const sorunlar = [];
+  if (parola.length < 8) sorunlar.push("En az 8 karakter olmal\u0131.");
+  if (!/[a-zçğıöşü]/.test(parola)) sorunlar.push("En az bir k\xFC\xE7\xFCk harf i\xE7ermeli.");
+  if (!/[A-ZÇĞİÖŞÜ]/.test(parola)) sorunlar.push("En az bir b\xFCy\xFCk harf i\xE7ermeli.");
+  if (!/[0-9]/.test(parola)) sorunlar.push("En az bir rakam i\xE7ermeli.");
+  if (/^(.)\1+$/.test(parola)) sorunlar.push("Tek karakter tekrar\u0131 olamaz.");
+  return sorunlar;
+}
+var N, R, P, TUZ_UZUNLUK, OZET_UZUNLUK;
+var init_parola = __esm({
+  "server/auth/parola.ts"() {
+    N = 16384;
+    R = 8;
+    P = 1;
+    TUZ_UZUNLUK = 16;
+    OZET_UZUNLUK = 64;
+  }
+});
+
+// server/auth/oturum.ts
+var oturum_exports = {};
+__export(oturum_exports, {
+  OTURUM_SURESI_MS: () => OTURUM_SURESI_MS,
+  basarisizDenemeSayisi: () => basarisizDenemeSayisi,
+  eskiDenemeleriTemizle: () => eskiDenemeleriTemizle,
+  girisDenemesiKaydet: () => girisDenemesiKaydet,
+  girisYap: () => girisYap,
+  kullaniciDurumDegistir: () => kullaniciDurumDegistir,
+  kullaniciEkleHashli: () => kullaniciEkleHashli,
+  kullaniciGetir: () => kullaniciGetir,
+  kullaniciOlustur: () => kullaniciOlustur,
+  kullaniciOturumlariniBitir: () => kullaniciOturumlariniBitir,
+  kullaniciParolaDegistir: () => kullaniciParolaDegistir,
+  kullaniciParolaHashGuncelle: () => kullaniciParolaHashGuncelle,
+  kullaniciVarMi: () => kullaniciVarMi,
+  kullanicilariListele: () => kullanicilariListele,
+  oturumBitir: () => oturumBitir,
+  oturumDogrula: () => oturumDogrula,
+  suresiGecmisOturumlariTemizle: () => suresiGecmisOturumlariTemizle
+});
+import { createHash, randomBytes as randomBytes2, randomUUID } from "node:crypto";
+function kullaniciyaCevir(s) {
+  return {
+    id: s.id,
+    email: s.email,
+    ad: s.ad,
+    rol: s.rol,
+    aktif: s.aktif,
+    sonGiris: s.son_giris,
+    createdAt: s.created_at
+  };
+}
+function tokenOzeti(token) {
+  return createHash("sha256").update(token).digest("hex");
+}
+async function redisOturumYaz(tokenHash, kullaniciId, gecerlilikSonu) {
+  try {
+    const kalanMs = Math.max(1e3, gecerlilikSonu.getTime() - Date.now());
+    await redisKomut(
+      "SET",
+      OTURUM_ONEK + tokenHash,
+      JSON.stringify({ kullaniciId, bitis: gecerlilikSonu.toISOString() }),
+      "PX",
+      kalanMs
+    );
+    await redisKomut("SADD", KULLANICI_OTURUM_ONEK + kullaniciId, tokenHash);
+    await redisKomut("PEXPIRE", KULLANICI_OTURUM_ONEK + kullaniciId, OTURUM_SURESI_MS);
+  } catch (hata) {
+    console.warn("[oturum] Redis oturumu yaz\u0131lamad\u0131:", hata);
+  }
+}
+async function redisOturumSil(tokenHash) {
+  if (!redisAyari()) return;
+  try {
+    await redisKomut("DEL", OTURUM_ONEK + tokenHash);
+  } catch {
+  }
+}
+async function redisKullaniciOturumlariniSil(userId) {
+  if (!redisAyari()) return;
+  try {
+    const anahtarlar = await redisKomut("SMEMBERS", KULLANICI_OTURUM_ONEK + userId);
+    if (Array.isArray(anahtarlar)) {
+      for (const anahtar of anahtarlar) await redisKomut("DEL", OTURUM_ONEK + anahtar);
+    }
+    await redisKomut("DEL", KULLANICI_OTURUM_ONEK + userId);
+  } catch {
+  }
+}
+async function kullaniciOlustur(girdi) {
+  const db2 = await veritabaniAl();
+  const id = randomUUID();
+  await db2.query(
+    `INSERT INTO app_user (id, email, ad, parola_hash, rol, aktif)
+     VALUES ($1, $2, $3, $4, $5, TRUE)`,
+    [id, girdi.email.trim(), girdi.ad.trim(), parolaHashle(girdi.parola), girdi.rol]
+  );
+  const olusan = await kullaniciGetir(id);
+  if (!olusan) throw new Error("Kullan\u0131c\u0131 olu\u015Fturulamad\u0131");
+  return olusan;
+}
+async function kullaniciEkleHashli(girdi) {
+  const db2 = await veritabaniAl();
+  await db2.query(
+    `INSERT INTO app_user (id, email, ad, parola_hash, rol, aktif)
+     VALUES ($1, $2, $3, $4, $5, TRUE)`,
+    [girdi.id, girdi.email.trim(), girdi.ad.trim(), girdi.parolaHash, girdi.rol]
+  );
+  const olusan = await kullaniciGetir(girdi.id);
+  if (!olusan) throw new Error("Kullan\u0131c\u0131 olu\u015Fturulamad\u0131");
+  return olusan;
+}
+async function kullaniciGetir(id) {
+  const s = await tekSorgu(`SELECT * FROM app_user WHERE id = $1`, [id]);
+  return s ? kullaniciyaCevir(s) : null;
+}
+async function kullaniciSatiriEmailIle(email) {
+  return tekSorgu(`SELECT * FROM app_user WHERE LOWER(email) = LOWER($1)`, [
+    email.trim()
+  ]);
+}
+async function kullaniciVarMi(email) {
+  return await kullaniciSatiriEmailIle(email) !== null;
+}
+async function kullanicilariListele() {
+  const satirlar = await sorgu(`SELECT * FROM app_user ORDER BY created_at`);
+  return satirlar.map(kullaniciyaCevir);
+}
+async function kullaniciDurumDegistir(id, aktif2) {
+  const db2 = await veritabaniAl();
+  const sonuc = await db2.query(
+    `UPDATE app_user SET aktif = $2, updated_at = NOW() WHERE id = $1`,
+    [id, aktif2]
+  );
+  return (sonuc.affectedRows ?? 0) > 0;
+}
+async function kullaniciParolaDegistir(id, yeniParola) {
+  return kullaniciParolaHashGuncelle(id, parolaHashle(yeniParola));
+}
+async function kullaniciParolaHashGuncelle(id, parolaHash) {
+  const db2 = await veritabaniAl();
+  const sonuc = await db2.query(
+    `UPDATE app_user SET parola_hash = $2, updated_at = NOW() WHERE id = $1`,
+    [id, parolaHash]
+  );
+  await oturumlariTemizle(id);
+  return (sonuc.affectedRows ?? 0) > 0;
+}
+async function oturumlariTemizle(userId) {
+  const db2 = await veritabaniAl();
+  await db2.query(`DELETE FROM session WHERE user_id = $1`, [userId]);
+  await redisKullaniciOturumlariniSil(userId);
+}
+async function girisYap(email, parola, userAgent) {
+  const satir = await kullaniciSatiriEmailIle(email);
+  const ozet = satir?.parola_hash ?? "scrypt$16384$8$1$AAAA$AAAA";
+  const parolaDogru = parolaDogrula(parola, ozet);
+  if (!satir || !parolaDogru || !satir.aktif) {
+    await girisDenemesiKaydet(email, false);
+    return null;
+  }
+  const db2 = await veritabaniAl();
+  const token = randomBytes2(32).toString("base64url");
+  const gecerlilikSonu = new Date(Date.now() + OTURUM_SURESI_MS);
+  await db2.query(
+    `INSERT INTO session (token_hash, user_id, expires_at, user_agent)
+     VALUES ($1, $2, $3, $4)`,
+    [tokenOzeti(token), satir.id, gecerlilikSonu.toISOString(), userAgent?.slice(0, 200) ?? null]
+  );
+  await db2.query(`UPDATE app_user SET son_giris = NOW() WHERE id = $1`, [satir.id]);
+  await girisDenemesiKaydet(email, true);
+  await redisOturumYaz(tokenOzeti(token), satir.id, gecerlilikSonu);
+  return { token, gecerlilikSonu, kullanici: kullaniciyaCevir(satir) };
+}
+async function oturumDogrula(token) {
+  if (!token || token.length < 20) return null;
+  const ozet = tokenOzeti(token);
+  if (redisAyari()) {
+    let kayit = null;
+    try {
+      kayit = await redisKomut("GET", OTURUM_ONEK + ozet);
+    } catch {
+      return yerelOturumDogrula(ozet);
+    }
+    if (!kayit) return null;
+    let bilgi;
+    try {
+      bilgi = JSON.parse(kayit);
+    } catch {
+      await redisOturumSil(ozet);
+      return null;
+    }
+    if (new Date(bilgi.bitis).getTime() < Date.now()) {
+      await oturumBitir(token);
+      return null;
+    }
+    const kullanici = await kullaniciGetir(bilgi.kullaniciId);
+    if (!kullanici || !kullanici.aktif) {
+      await oturumBitir(token);
+      return null;
+    }
+    return kullanici;
+  }
+  return yerelOturumDogrula(ozet);
+}
+async function yerelOturumDogrula(tokenHash) {
+  const satir = await tekSorgu(
+    `SELECT user_id, expires_at FROM session WHERE token_hash = $1`,
+    [tokenHash]
+  );
+  if (!satir) return null;
+  if (new Date(satir.expires_at).getTime() < Date.now()) {
+    await yerelOturumBitir(tokenHash);
+    return null;
+  }
+  const kullanici = await kullaniciGetir(satir.user_id);
+  if (!kullanici || !kullanici.aktif) {
+    await yerelOturumBitir(tokenHash);
+    return null;
+  }
+  return kullanici;
+}
+async function yerelOturumBitir(tokenHash) {
+  const db2 = await veritabaniAl();
+  await db2.query(`DELETE FROM session WHERE token_hash = $1`, [tokenHash]);
+}
+async function oturumBitir(token) {
+  const ozet = tokenOzeti(token);
+  await yerelOturumBitir(ozet);
+  await redisOturumSil(ozet);
+}
+async function kullaniciOturumlariniBitir(userId) {
+  await oturumlariTemizle(userId);
+}
+async function suresiGecmisOturumlariTemizle() {
+  const db2 = await veritabaniAl();
+  const sonuc = await db2.query(`DELETE FROM session WHERE expires_at < NOW()`);
+  return sonuc.affectedRows ?? 0;
+}
+async function girisDenemesiKaydet(email, basarili) {
+  const db2 = await veritabaniAl();
+  await db2.query(`INSERT INTO login_attempt (email, basarili) VALUES ($1, $2)`, [
+    email.slice(0, 200),
+    basarili
+  ]);
+}
+async function basarisizDenemeSayisi(email, pencereDakika = 15) {
+  const satir = await tekSorgu(
+    `SELECT count(*)::int AS sayi
+       FROM login_attempt
+      WHERE LOWER(email) = LOWER($1)
+        AND basarili = FALSE
+        AND created_at > NOW() - ($2 || ' minutes')::interval`,
+    [email, String(pencereDakika)]
+  );
+  return satir?.sayi ?? 0;
+}
+async function eskiDenemeleriTemizle(gunOnce = 7) {
+  const db2 = await veritabaniAl();
+  await db2.query(`DELETE FROM login_attempt WHERE created_at < NOW() - ($1 || ' days')::interval`, [
+    String(gunOnce)
+  ]);
+}
+var OTURUM_SURESI_MS, OTURUM_ONEK, KULLANICI_OTURUM_ONEK;
+var init_oturum = __esm({
+  "server/auth/oturum.ts"() {
+    init_db();
+    init_redis();
+    init_parola();
+    OTURUM_SURESI_MS = 8 * 60 * 60 * 1e3;
+    OTURUM_ONEK = "kokavi:oturum:";
+    KULLANICI_OTURUM_ONEK = "kokavi:oturum:kullanici:";
+  }
+});
+
+// server/yonetim/gunluk.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+async function islemUygula(islem) {
+  switch (islem.t) {
+    case "eser-kaydet":
+      await eserKaydet(islem.d);
+      return;
+    case "eser-sil":
+      await eserSil(islem.d.id);
+      return;
+    case "unite-kaydet":
+      await uniteKaydet(islem.d);
+      return;
+    case "unite-sil":
+      await uniteSil(islem.d.id);
+      return;
+    case "sehir-kaydet":
+      await sehirKaydet(islem.d);
+      return;
+    case "kulliye-kaydet":
+      await kulliyeKaydet(islem.d);
+      return;
+    case "ders-kaydet":
+      await dersKaydet(islem.d);
+      return;
+    case "ders-sil":
+      await dersSil(islem.d.id);
+      return;
+    case "kullanici-ekle":
+      await kullaniciEkleHashli(islem.d);
+      return;
+    case "kullanici-durum":
+      await kullaniciDurumDegistir(islem.d.id, islem.d.aktif);
+      return;
+    case "kullanici-parola":
+      await kullaniciParolaHashGuncelle(islem.d.id, islem.d.parolaHash);
+      return;
+    case "sinif-ekle":
+      await sinifEkle(islem.d.kod, islem.d.ogretmenId, islem.d.ad);
+      return;
+    case "sinif-durum":
+      await sinifDurumDegistir(islem.d.kod, islem.d.aktif);
+      return;
+    case "sinif-tamamla":
+      await tamamlamaKaydet(islem.d.kod, islem.d.dersId);
+      return;
+  }
+}
+function gunlukAl() {
+  if (!redisAyari()) return null;
+  aktif ??= new Gunluk(new RedisGunlukDeposu());
+  return aktif;
+}
+function gunlukEtkinMi() {
+  return redisAyari() !== null;
+}
+async function gunlukYaz(islem) {
+  const gunluk = gunlukAl();
+  if (!gunluk) return;
+  await gunluk.yaz(islem);
+}
+async function gunlukSenkronize() {
+  const gunluk = gunlukAl();
+  if (!gunluk) return;
+  try {
+    await gunluk.senkronize();
+  } catch (hata) {
+    console.warn("[yonetim-gunlugu] senkronizasyon hatas\u0131:", hata);
+  }
+}
+var ANAHTAR, RedisGunlukDeposu, Gunluk, aktif;
+var init_gunluk = __esm({
+  "server/yonetim/gunluk.ts"() {
+    init_redis();
+    init_eser();
+    init_yol();
+    init_ders();
+    init_sinif();
+    init_oturum();
+    ANAHTAR = "kokavi:yonetim:gunluk";
+    RedisGunlukDeposu = class {
+      async ekle(kayit) {
+        await redisKomut("RPUSH", ANAHTAR, kayit);
+      }
+      async oku(sira) {
+        const kayitlar = await redisKomut("LRANGE", ANAHTAR, sira, -1);
+        return Array.isArray(kayitlar) ? kayitlar : [];
+      }
+    };
+    Gunluk = class {
+      constructor(depo) {
+        this.depo = depo;
+      }
+      depo;
+      sonSira = 0;
+      uygulanan = /* @__PURE__ */ new Set();
+      kendi = /* @__PURE__ */ new Set();
+      /** Uygulanmış işlem sayısı (test ve sağlık kontrolü için). */
+      get sira() {
+        return this.sonSira;
+      }
+      /** Yeni işlemi günlüğe ekler. Depo yoksa/başarısızsa `false`. */
+      async yaz(islem) {
+        const kayit = { ...islem, id: randomUUID2() };
+        this.kendi.add(kayit.id);
+        try {
+          await this.depo.ekle(JSON.stringify(kayit));
+          return true;
+        } catch (hata) {
+          this.kendi.delete(kayit.id);
+          console.warn("[yonetim-gunlugu] i\u015Flem yaz\u0131lamad\u0131:", hata);
+          return false;
+        }
+      }
+      /**
+       * Günlükteki yeni işlemleri yerel veritabanına uygular.
+       * Döndürülen sayı: bu çağrıda uygulanan işlem adedi.
+       */
+      async senkronize() {
+        let uygulananSayi = 0;
+        const kayitlar = await this.depo.oku(this.sonSira);
+        for (const ham of kayitlar) {
+          this.sonSira += 1;
+          let islem;
+          try {
+            islem = JSON.parse(ham);
+          } catch {
+            continue;
+          }
+          if (this.uygulanan.has(islem.id) || this.kendi.has(islem.id)) continue;
+          try {
+            await islemUygula(islem);
+          } catch (hata) {
+            console.warn(`[yonetim-gunlugu] i\u015Flem uygulanamad\u0131 (${islem.t}):`, hata);
+          }
+          this.uygulanan.add(islem.id);
+          uygulananSayi += 1;
+        }
+        return uygulananSayi;
+      }
+    };
+    aktif = null;
+  }
+});
+
+// server/routes/public.ts
+async function genelUclar(app) {
+  app.get("/api/saglik", async () => ({
+    durum: "calisiyor",
+    depo: depoDurumu().tur,
+    gunluk: gunlukEtkinMi() ? "redis" : "kapali",
+    oturumDeposu: redisAyari() ? "redis" : "yerel",
+    zaman: (/* @__PURE__ */ new Date()).toISOString()
+  }));
+  app.get("/api/sehirler", async () => sehirleriListele());
+  app.get("/api/uniteler", async (istek) => {
+    const { sehir } = istek.query;
+    return uniteListele(sehir);
+  });
+  app.get("/api/kulliyeler", async () => kulliyeListele());
+  app.get("/api/yol", async () => {
+    const satirlar = await yolIskeleti();
+    const sehirler = /* @__PURE__ */ new Map();
+    for (const s of satirlar) {
+      if (!sehirler.has(s.sehir_id)) {
+        sehirler.set(s.sehir_id, {
+          sehirId: s.sehir_id,
+          ad: s.sehir_ad,
+          sira: Number(s.sehir_sira),
+          uniteler: /* @__PURE__ */ new Map()
+        });
+      }
+      const sehir = sehirler.get(s.sehir_id);
+      if (!sehir.uniteler.has(s.unite_id)) {
+        sehir.uniteler.set(s.unite_id, {
+          uniteId: s.unite_id,
+          ad: s.unite_ad,
+          sira: Number(s.unite_sira),
+          dersler: []
+        });
+      }
+      sehir.uniteler.get(s.unite_id).dersler.push({
+        dersId: s.ders_id,
+        eserId: s.eser_id,
+        eserAdi: s.eser_adi,
+        tur: s.tur,
+        sira: Number(s.sira)
+      });
+    }
+    return {
+      sehirler: [...sehirler.values()].sort((a, b) => a.sira - b.sira).map((s) => ({
+        ...s,
+        uniteler: [...s.uniteler.values()].sort((a, b) => a.sira - b.sira)
+      }))
+    };
+  });
+  app.get("/api/eserler", async (istek) => {
+    const { hepsi, sehir, tur } = istek.query;
+    return eserleriListele({ sadeceYayinda: hepsi !== "1", sehirId: sehir, tur });
+  });
+  app.get("/api/filtreler", async () => filtreSecenekleri());
+  app.get("/api/eserler/:id", async (istek, cevap) => {
+    const { id } = istek.params;
+    const eser = await eserGetir(id);
+    if (!eser) return cevap.code(404).send({ hata: "Eser bulunamadi" });
+    return eser;
+  });
+  app.get("/api/dersler", async () => dersleriListele());
+  app.get("/api/dersler/:id", async (istek, cevap) => {
+    const { id } = istek.params;
+    const ders = await dersGetir(id);
+    if (!ders) return cevap.code(404).send({ hata: "Ders bulunamadi" });
+    return ders;
+  });
+}
+var init_public = __esm({
+  "server/routes/public.ts"() {
+    init_eser();
+    init_yol();
+    init_ders();
+    init_depo();
+    init_gunluk();
+    init_redis();
+  }
+});
+
+// server/auth/koruma.ts
+function belirtecAl(istek) {
+  const cerez = istek.cookies?.[OTURUM_CEREZ_ADI];
+  if (cerez) return cerez;
+  const baslik2 = istek.headers.authorization;
+  if (baslik2?.startsWith("Bearer ")) return baslik2.slice(7).trim();
+  return null;
+}
+async function kimlikCoz(istek) {
+  const belirtec = belirtecAl(istek);
+  if (!belirtec) return;
+  const kullanici = await oturumDogrula(belirtec);
+  if (kullanici) istek.kullanici = kullanici;
+}
+async function oturumGerekli(istek, cevap) {
+  await kimlikCoz(istek);
+  if (!istek.kullanici) {
+    await cevap.code(401).send({
+      hata: "Bu i\u015Flem i\xE7in giri\u015F yapmal\u0131s\u0131n.",
+      kod: "GIRIS_GEREKLI"
+    });
+  }
+}
+async function yoneticiGerekli(istek, cevap) {
+  await kimlikCoz(istek);
+  if (!istek.kullanici) {
+    await cevap.code(401).send({
+      hata: "Bu i\u015Flem i\xE7in giri\u015F yapmal\u0131s\u0131n.",
+      kod: "GIRIS_GEREKLI"
+    });
+    return;
+  }
+  if (istek.kullanici.rol !== "admin") {
+    await cevap.code(403).send({
+      hata: "Bu i\u015Flem i\xE7in yetkin yok.",
+      kod: "YETKI_YOK"
+    });
+  }
+}
+var OTURUM_CEREZ_ADI;
+var init_koruma = __esm({
+  "server/auth/koruma.ts"() {
+    init_oturum();
+    OTURUM_CEREZ_ADI = "kokavi_oturum";
+  }
+});
+
+// server/routes/admin.ts
+function zorunlu(deger, alan) {
+  if (typeof deger !== "string" || deger.trim() === "") {
+    throw new DogrulamaHatasi(`"${alan}" alan\u0131 zorunludur.`);
+  }
+  return deger.trim();
+}
+function sayi(deger, alan) {
+  const n = typeof deger === "string" ? Number(deger) : deger;
+  if (typeof n !== "number" || !Number.isFinite(n)) {
+    throw new DogrulamaHatasi(`"${alan}" say\u0131 olmal\u0131d\u0131r.`);
+  }
+  return n;
+}
+function siraSayisi(deger, alan) {
+  const n = sayi(deger, alan);
+  if (!Number.isInteger(n) || n < 0) {
+    throw new DogrulamaHatasi(`"${alan}" s\u0131f\u0131r veya pozitif tam say\u0131 olmal\u0131d\u0131r.`);
+  }
+  return n;
+}
+function mantiksal(deger, alan, varsayilan) {
+  if (deger === void 0) return varsayilan;
+  if (typeof deger !== "boolean") {
+    throw new DogrulamaHatasi(`"${alan}" true/false olmal\u0131d\u0131r.`);
+  }
+  return deger;
+}
+function hataYanit(cevap, hata) {
+  if (hata instanceof DogrulamaHatasi) {
+    return cevap.code(400).send({ hata: hata.message });
+  }
+  const mesaj = hata instanceof Error ? hata.message : String(hata);
+  if (mesaj.includes("duplicate key")) {
+    return cevap.code(409).send({ hata: "Bu kay\u0131t zaten var (kimlik veya s\u0131ra \xE7ak\u0131\u015Fmas\u0131)." });
+  }
+  if (mesaj.includes("foreign key")) {
+    return cevap.code(400).send({ hata: "\u0130li\u015Fkili kay\u0131t bulunamad\u0131 (\u015Fehir/\xFCnite/eser)." });
+  }
+  console.error("[yonetim] i\u015Flenmeyen hata:", hata);
+  return cevap.code(500).send({ hata: "Sunucu hatas\u0131", kod: "SUNUCU_HATASI" });
+}
+async function yonetimUclari(app) {
+  app.addHook("preHandler", yoneticiGerekli);
+  app.get("/api/yonetim/istatistik", async () => istatistikler());
+  app.post("/api/yonetim/sehirler", async (istek, cevap) => {
+    try {
+      const g = istek.body ?? {};
+      const id = zorunlu(g.id, "id");
+      if (await sehirGetir(id)) {
+        return cevap.code(409).send({ hata: "Bu kimlikle bir \u015Fehir zaten var." });
+      }
+      const sonuc = await sehirKaydet({
+        id,
+        ad: zorunlu(g.ad, "ad"),
+        sira: siraSayisi(g.sira, "sira"),
+        aktif: mantiksal(g.aktif, "aktif", true)
+      });
+      if (sonuc) await gunlukYaz({ t: "sehir-kaydet", d: sonuc });
+      return cevap.code(201).send(sonuc);
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.post("/api/yonetim/kulliyeler", async (istek, cevap) => {
+    try {
+      const g = istek.body ?? {};
+      const girdi = {
+        id: zorunlu(g.id, "id"),
+        ad: zorunlu(g.ad, "ad"),
+        sehirId: zorunlu(g.sehirId, "sehirId"),
+        bani: g.bani ?? null,
+        aciklama: g.aciklama ?? null
+      };
+      if (await kulliyeGetir(girdi.id)) {
+        return cevap.code(409).send({ hata: "Bu kimlikle bir k\xFClliye zaten var." });
+      }
+      await kulliyeKaydet(girdi);
+      await gunlukYaz({ t: "kulliye-kaydet", d: girdi });
+      return cevap.code(201).send({ tamam: true });
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.post("/api/yonetim/uniteler", async (istek, cevap) => {
+    try {
+      const g = istek.body ?? {};
+      const id = zorunlu(g.id, "id");
+      if (await uniteGetir(id)) {
+        return cevap.code(409).send({ hata: "Bu kimlikle bir \xFCnite zaten var." });
+      }
+      const sonuc = await uniteKaydet({
+        id,
+        sehirId: zorunlu(g.sehirId, "sehirId"),
+        ad: zorunlu(g.ad, "ad"),
+        sira: siraSayisi(g.sira, "sira"),
+        aciklama: g.aciklama ?? null
+      });
+      if (sonuc) await gunlukYaz({ t: "unite-kaydet", d: sonuc });
+      return cevap.code(201).send(sonuc);
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.delete("/api/yonetim/uniteler/:id", async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      const silindi = await uniteSil(id);
+      if (!silindi) return cevap.code(404).send({ hata: "\xDCnite bulunamad\u0131" });
+      await gunlukYaz({ t: "unite-sil", d: { id } });
+      return { tamam: true };
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.post("/api/yonetim/eserler", async (istek, cevap) => {
+    try {
+      const girdi = eserGirdisiDogrula(istek.body ?? {});
+      if (await eserGetir(girdi.id)) {
+        return cevap.code(409).send({ hata: "Bu kimlikle bir eser zaten var. D\xFCzenlemek i\xE7in listeden a\xE7\u0131n." });
+      }
+      const sonuc = await eserKaydet(girdi);
+      await gunlukYaz({ t: "eser-kaydet", d: girdi });
+      return cevap.code(201).send(sonuc);
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.put("/api/yonetim/eserler/:id", async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      if (!await eserGetir(id)) return cevap.code(404).send({ hata: "Eser bulunamad\u0131" });
+      const girdi = eserGirdisiDogrula({ ...istek.body ?? {}, id });
+      const sonuc = await eserKaydet(girdi);
+      await gunlukYaz({ t: "eser-kaydet", d: girdi });
+      return sonuc;
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.delete("/api/yonetim/eserler/:id", async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      const silindi = await eserSil(id);
+      if (!silindi) return cevap.code(404).send({ hata: "Eser bulunamad\u0131" });
+      await gunlukYaz({ t: "eser-sil", d: { id } });
+      return { tamam: true };
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.post("/api/yonetim/dersler", async (istek, cevap) => {
+    try {
+      const girdi = dersGirdisiDogrula(istek.body ?? {});
+      if (await dersGetir(girdi.id)) {
+        return cevap.code(409).send({ hata: "Bu kimlikle bir ders zaten var." });
+      }
+      const sonuc = await dersKaydet(girdi);
+      await gunlukYaz({ t: "ders-kaydet", d: girdi });
+      return cevap.code(201).send(sonuc);
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.put("/api/yonetim/dersler/:id", async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      if (!await dersGetir(id)) return cevap.code(404).send({ hata: "Ders bulunamad\u0131" });
+      const girdi = dersGirdisiDogrula({ ...istek.body ?? {}, id });
+      const sonuc = await dersKaydet(girdi);
+      await gunlukYaz({ t: "ders-kaydet", d: girdi });
+      return sonuc;
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.delete("/api/yonetim/dersler/:id", async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      const silindi = await dersSil(id);
+      if (!silindi) return cevap.code(404).send({ hata: "Ders bulunamad\u0131" });
+      await gunlukYaz({ t: "ders-sil", d: { id } });
+      return { tamam: true };
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+}
+function eserGirdisiDogrula(g) {
+  const durum = g.gelirDagilimiDurumu;
+  if (durum !== void 0 && !GECERLI_GELIR_DURUMLARI.includes(durum)) {
+    throw new DogrulamaHatasi(
+      `"gelirDagilimiDurumu" \u015Funlardan biri olmal\u0131: ${GECERLI_GELIR_DURUMLARI.join(", ")}`
+    );
+  }
+  const hamKalemler = Array.isArray(g.gelirKalemleri) ? g.gelirKalemleri : [];
+  const gelirKalemleri = hamKalemler.map((k, i) => {
+    const kalem = k;
+    const yuzde = kalem.yuzde;
+    if (yuzde !== null && yuzde !== void 0) {
+      const n = Number(yuzde);
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        throw new DogrulamaHatasi(`Gelir kalemi #${i + 1}: y\xFCzde 0-100 aras\u0131nda olmal\u0131d\u0131r.`);
+      }
+    }
+    const tipHam = kalem.tip;
+    if (tipHam !== null && tipHam !== void 0 && !GECERLI_GELIR_TIPLERI.includes(tipHam)) {
+      throw new DogrulamaHatasi(
+        `Gelir kalemi #${i + 1}: "tip" \u015Funlardan biri olmal\u0131: ${GECERLI_GELIR_TIPLERI.join(", ")}`
+      );
+    }
+    return {
+      kalem: zorunlu(kalem.kalem, `gelirKalemleri[${i}].kalem`),
+      yuzde: yuzde === null || yuzde === void 0 ? null : Number(yuzde),
+      tip: tipHam === null || tipHam === void 0 ? null : tipHam,
+      kaynak: kalem.kaynak ?? null
+    };
+  });
+  const koordinatHam = g.koordinat;
+  const koordinat = koordinatHam && koordinatHam.lat !== void 0 && koordinatHam.lng !== void 0 ? { lat: sayi(koordinatHam.lat, "koordinat.lat"), lng: sayi(koordinatHam.lng, "koordinat.lng") } : null;
+  return {
+    id: zorunlu(g.id, "id"),
+    ad: zorunlu(g.ad, "ad"),
+    adEn: g.adEn ?? null,
+    sehirId: zorunlu(g.sehirId, "sehirId"),
+    kulliyeId: g.kulliyeId ?? null,
+    tur: zorunlu(g.tur, "tur"),
+    ilce: g.ilce ?? null,
+    koordinat,
+    bani: g.bani ?? null,
+    baniDonem: g.baniDonem ?? null,
+    yapimYili: g.yapimYili ?? null,
+    vakfiyeAmaci: g.vakfiyeAmaci ?? null,
+    hizmet: g.hizmet ?? null,
+    bugunNeOldu: g.bugunNeOldu ?? null,
+    // Bilgi Notu veri alanı: "tarihçe, Türkçe ve İngilizce metinler"
+    tarihce: g.tarihce ?? null,
+    tarihceEn: g.tarihceEn ?? null,
+    gelirDagilimiDurumu: durum,
+    arsivNo: g.arsivNo ?? null,
+    kaynaklar: Array.isArray(g.kaynaklar) ? g.kaynaklar : [],
+    dogrulamaNotu: g.dogrulamaNotu ?? null,
+    yayinda: mantiksal(g.yayinda, "yayinda", false),
+    gelirKalemleri
+  };
+}
+function dersGirdisiDogrula(g) {
+  for (const adim of ["merak", "baglam", "perspektif", "yansima"]) {
+    const deger = g[adim];
+    if (!deger || typeof deger !== "object") {
+      throw new DogrulamaHatasi(`"${adim}" ad\u0131m\u0131 zorunludur.`);
+    }
+  }
+  const hamEgzersizler = Array.isArray(g.egzersizler) ? g.egzersizler : [];
+  if (hamEgzersizler.length === 0) {
+    throw new DogrulamaHatasi("En az bir egzersiz gereklidir (04 \xB7 Geri \xE7a\u011F\u0131rma ad\u0131m\u0131).");
+  }
+  const egzersizler = hamEgzersizler.map((e, i) => {
+    const eg = e;
+    const tip = eg.tip;
+    if (!GECERLI_TIPLER.includes(tip)) {
+      throw new DogrulamaHatasi(
+        `Egzersiz #${i + 1}: tip \u015Funlardan biri olmal\u0131: ${GECERLI_TIPLER.join(", ")}`
+      );
+    }
+    if (!eg.veri || typeof eg.veri !== "object") {
+      throw new DogrulamaHatasi(`Egzersiz #${i + 1}: "veri" zorunludur.`);
+    }
+    return {
+      id: zorunlu(eg.id, `egzersizler[${i}].id`),
+      tip,
+      veri: eg.veri,
+      kaynak: eg.kaynak ?? null
+    };
+  });
+  return {
+    id: zorunlu(g.id, "id"),
+    uniteId: zorunlu(g.uniteId, "uniteId"),
+    eserId: zorunlu(g.eserId, "eserId"),
+    sira: sayi(g.sira, "sira"),
+    merak: g.merak,
+    baglam: g.baglam,
+    perspektif: g.perspektif,
+    yansima: g.yansima,
+    egzersizler
+  };
+}
+var GECERLI_TIPLER, GECERLI_GELIR_DURUMLARI, GECERLI_GELIR_TIPLERI, DogrulamaHatasi;
+var init_admin = __esm({
+  "server/routes/admin.ts"() {
+    init_eser();
+    init_yol();
+    init_ders();
+    init_koruma();
+    init_gunluk();
+    GECERLI_TIPLER = ["eslestir", "sirala", "bosluk-doldur", "eser-tani"];
+    GECERLI_GELIR_DURUMLARI = ["belgeli", "belge-bulunamadi"];
+    GECERLI_GELIR_TIPLERI = ["gelir", "gider"];
+    DogrulamaHatasi = class extends Error {
+    };
+  }
+});
+
+// server/routes/auth.ts
+import { randomUUID as randomUUID3 } from "node:crypto";
+function zorunlu2(deger, alan) {
+  if (typeof deger !== "string" || deger.trim() === "") {
+    throw new DogrulamaHatasi2(`"${alan}" alan\u0131 zorunludur.`);
+  }
+  return deger.trim();
+}
+function emailDogrula(email) {
+  const temiz = email.trim();
+  if (temiz.length > 254) throw new DogrulamaHatasi2("E-posta \xE7ok uzun.");
+  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(temiz)) {
+    throw new DogrulamaHatasi2("Ge\xE7erli bir e-posta adresi gir.");
+  }
+  return temiz;
+}
+function hataYanit2(cevap, hata) {
+  if (hata instanceof DogrulamaHatasi2) {
+    return cevap.code(400).send({ hata: hata.message });
+  }
+  const mesaj = hata instanceof Error ? hata.message : String(hata);
+  if (mesaj.includes("duplicate key") || mesaj.includes("idx_app_user_email")) {
+    return cevap.code(409).send({ hata: "Bu e-posta ile bir hesap zaten var." });
+  }
+  return cevap.code(500).send({ hata: "Sunucu hatas\u0131" });
+}
+async function authUclari(app) {
+  app.post(
+    "/api/auth/giris",
+    {
+      config: {
+        // Hız sınırı: aynı IP'den dakikada en fazla 10 giriş denemesi.
+        rateLimit: { max: 10, timeWindow: "1 minute" }
+      }
+    },
+    async (istek, cevap) => {
+      try {
+        const govde = istek.body ?? {};
+        const email = emailDogrula(zorunlu2(govde.email, "email"));
+        const parola = zorunlu2(govde.parola, "parola");
+        const basarisiz = await basarisizDenemeSayisi(email, PENCERE_DAKIKA);
+        if (basarisiz >= BASARISIZ_ESIK) {
+          return cevap.code(429).send({
+            hata: `\xC7ok fazla ba\u015Far\u0131s\u0131z deneme. ${PENCERE_DAKIKA} dakika sonra tekrar dene.`,
+            kod: "COK_FAZLA_DENEME"
+          });
+        }
+        const sonuc = await girisYap(email, parola, istek.headers["user-agent"]);
+        if (!sonuc) {
+          return cevap.code(401).send({
+            hata: "E-posta veya parola hatal\u0131.",
+            kod: "KIMLIK_HATASI",
+            kalanDeneme: Math.max(0, BASARISIZ_ESIK - basarisiz - 1)
+          });
+        }
+        cevap.setCookie(OTURUM_CEREZ_ADI, sonuc.token, {
+          path: "/",
+          httpOnly: true,
+          sameSite: "strict",
+          secure: process.env.NODE_ENV === "production",
+          maxAge: Math.floor(OTURUM_SURESI_MS / 1e3)
+        });
+        return { kullanici: sonuc.kullanici, belirtec: sonuc.token };
+      } catch (hata) {
+        return hataYanit2(cevap, hata);
+      }
+    }
+  );
+  app.post("/api/auth/cikis", async (istek, cevap) => {
+    const belirtec = belirtecAl(istek);
+    if (belirtec) await oturumBitir(belirtec);
+    cevap.clearCookie(OTURUM_CEREZ_ADI, { path: "/" });
+    return { tamam: true };
+  });
+  app.get("/api/auth/ben", { preHandler: oturumGerekli }, async (istek) => ({
+    kullanici: istek.kullanici
+  }));
+  app.post("/api/auth/parola", { preHandler: oturumGerekli }, async (istek, cevap) => {
+    try {
+      const govde = istek.body ?? {};
+      const yeni = zorunlu2(govde.yeniParola, "yeniParola");
+      const sorunlar = parolaZayifMi(yeni);
+      if (sorunlar.length) {
+        return cevap.code(400).send({ hata: "Parola zay\u0131f.", detay: sorunlar });
+      }
+      const parolaHash = parolaHashle(yeni);
+      await kullaniciParolaHashGuncelle(istek.kullanici.id, parolaHash);
+      await gunlukYaz({
+        t: "kullanici-parola",
+        d: { id: istek.kullanici.id, parolaHash }
+      });
+      cevap.clearCookie(OTURUM_CEREZ_ADI, { path: "/" });
+      return { tamam: true, mesaj: "Parola de\u011Fi\u015Fti. Yeniden giri\u015F yapmal\u0131s\u0131n." };
+    } catch (hata) {
+      return hataYanit2(cevap, hata);
+    }
+  });
+  app.get(
+    "/api/yonetim/kullanicilar",
+    { preHandler: yoneticiGerekli },
+    async () => kullanicilariListele()
+  );
+  app.post("/api/yonetim/kullanicilar", { preHandler: yoneticiGerekli }, async (istek, cevap) => {
+    try {
+      const govde = istek.body ?? {};
+      const email = emailDogrula(zorunlu2(govde.email, "email"));
+      const ad = zorunlu2(govde.ad, "ad");
+      const parola = zorunlu2(govde.parola, "parola");
+      const rol = govde.rol ?? "ogretmen";
+      if (!GECERLI_ROLLER.includes(rol)) {
+        throw new DogrulamaHatasi2(`"rol" \u015Funlardan biri olmal\u0131: ${GECERLI_ROLLER.join(", ")}`);
+      }
+      const sorunlar = parolaZayifMi(parola);
+      if (sorunlar.length) {
+        return cevap.code(400).send({ hata: "Parola zay\u0131f.", detay: sorunlar });
+      }
+      if (await kullaniciVarMi(email)) {
+        return cevap.code(409).send({ hata: "Bu e-posta ile bir hesap zaten var." });
+      }
+      const parolaHash = parolaHashle(parola);
+      const kullanici = await kullaniciEkleHashli({
+        id: randomUUID3(),
+        email,
+        ad,
+        parolaHash,
+        rol
+      });
+      await gunlukYaz({
+        t: "kullanici-ekle",
+        d: { id: kullanici.id, email: kullanici.email, ad: kullanici.ad, parolaHash, rol }
+      });
+      return cevap.code(201).send(kullanici);
+    } catch (hata) {
+      return hataYanit2(cevap, hata);
+    }
+  });
+  app.patch("/api/yonetim/kullanicilar/:id", { preHandler: yoneticiGerekli }, async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      const govde = istek.body ?? {};
+      if (id === istek.kullanici.id && govde.aktif === false) {
+        return cevap.code(400).send({ hata: "Kendi hesab\u0131n\u0131 kapatamazs\u0131n." });
+      }
+      if (typeof govde.aktif !== "boolean") {
+        throw new DogrulamaHatasi2('"aktif" alan\u0131 true/false olmal\u0131d\u0131r.');
+      }
+      if (!await kullaniciGetir(id)) {
+        return cevap.code(404).send({ hata: "Kullan\u0131c\u0131 bulunamad\u0131." });
+      }
+      await kullaniciDurumDegistir(id, govde.aktif);
+      await gunlukYaz({ t: "kullanici-durum", d: { id, aktif: govde.aktif } });
+      if (!govde.aktif) {
+        const { kullaniciOturumlariniBitir: kullaniciOturumlariniBitir2 } = await Promise.resolve().then(() => (init_oturum(), oturum_exports));
+        await kullaniciOturumlariniBitir2(id);
+      }
+      return { tamam: true };
+    } catch (hata) {
+      return hataYanit2(cevap, hata);
+    }
+  });
+}
+var BASARISIZ_ESIK, PENCERE_DAKIKA, GECERLI_ROLLER, DogrulamaHatasi2;
+var init_auth = __esm({
+  "server/routes/auth.ts"() {
+    init_oturum();
+    init_koruma();
+    init_parola();
+    init_gunluk();
+    BASARISIZ_ESIK = 10;
+    PENCERE_DAKIKA = 15;
+    GECERLI_ROLLER = ["admin", "ogretmen"];
+    DogrulamaHatasi2 = class extends Error {
+    };
+  }
+});
+
 // server/routes/sinif.ts
 function zorunlu3(deger, alan) {
   if (typeof deger !== "string" || deger.trim() === "") {
@@ -1724,13 +2088,14 @@ async function sinifUclari(app) {
     },
     async (istek, cevap) => {
       try {
-        const govde = istek.body;
+        const govde = istek.body ?? {};
         const kod = zorunlu3(govde.kod, "kod");
         const dersId = zorunlu3(govde.dersId, "dersId");
         const tamam = await tamamlamaKaydet(kod, dersId);
         if (!tamam) {
           return cevap.code(404).send({ hata: "S\u0131n\u0131f kodu veya ders bulunamad\u0131." });
         }
+        await gunlukYaz({ t: "sinif-tamamla", d: { kod, dersId } });
         return { tamam: true };
       } catch (hata) {
         if (hata instanceof DogrulamaHatasi3) {
@@ -1751,10 +2116,14 @@ async function sinifUclari(app) {
   });
   app.post("/api/ogretmen/siniflar", { preHandler: oturumGerekli }, async (istek, cevap) => {
     try {
-      const govde = istek.body;
+      const govde = istek.body ?? {};
       const ad = zorunlu3(govde.ad, "ad");
       if (ad.length > 120) throw new DogrulamaHatasi3('"ad" en fazla 120 karakter olabilir.');
       const sinif = await sinifOlustur(istek.kullanici.id, ad);
+      await gunlukYaz({
+        t: "sinif-ekle",
+        d: { kod: sinif.kod, ogretmenId: sinif.ogretmenId, ad: sinif.ad }
+      });
       return cevap.code(201).send(sinif);
     } catch (hata) {
       if (hata instanceof DogrulamaHatasi3) {
@@ -1789,6 +2158,7 @@ async function sinifUclari(app) {
       return cevap.code(400).send({ hata: '"aktif" alan\u0131 true/false olmal\u0131d\u0131r.' });
     }
     await sinifDurumDegistir(sinif.kod, govde.aktif);
+    await gunlukYaz({ t: "sinif-durum", d: { kod: sinif.kod, aktif: govde.aktif } });
     return { tamam: true };
   });
 }
@@ -1797,6 +2167,7 @@ var init_sinif2 = __esm({
   "server/routes/sinif.ts"() {
     init_sinif();
     init_koruma();
+    init_gunluk();
     DogrulamaHatasi3 = class extends Error {
     };
   }
@@ -2559,6 +2930,11 @@ async function sunucuKur() {
   await semaGarantiEt();
   await suresiGecmisOturumlariTemizle();
   await eskiDenemeleriTemizle();
+  await gunlukSenkronize();
+  app.addHook("onRequest", async (istek) => {
+    if (!istek.url.startsWith("/api/")) return;
+    await gunlukSenkronize();
+  });
   await app.register(authUclari);
   await app.register(sinifUclari);
   await app.register(canliUclari);
@@ -2605,6 +2981,7 @@ var init_server = __esm({
     init_sinif2();
     init_canli2();
     init_oturum();
+    init_gunluk();
     __dirname2 = dirname2(fileURLToPath2(import.meta.url));
     PORT = Number(process.env.PORT ?? 8787);
     HOST = process.env.HOST ?? "127.0.0.1";

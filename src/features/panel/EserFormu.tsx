@@ -31,7 +31,7 @@ import type {
 } from '@shared/types';
 import { api, yonetimApi } from '../../lib/api';
 import { Alan, CokSatirliGirdi, MetinGirdisi, OnayKutusu, SecimGirdisi, type Secenek } from './Alan';
-import { kimlikUret, metinVeyaNull, sayiyaCevir, type AlanHatalari } from './yardimci';
+import { kimlikUret, metinVeyaNull, panelHataMesaji, sayiyaCevir, type AlanHatalari } from './yardimci';
 
 // ---------------------------------------------------------------------------
 // Form modeli
@@ -651,7 +651,7 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
       setHatalar({});
     } catch (hata: unknown) {
       // Sunucu 400 döndüğünde Türkçe doğrulama mesajı doğrudan gösterilir (şartname 5.1.5).
-      setKaydetmeHatasi(hata instanceof Error ? hata.message : 'Kaydetme başarısız oldu.');
+      setKaydetmeHatasi(panelHataMesaji(hata, 'Kaydetme başarısız oldu.'));
     } finally {
       setMesgul(false);
     }

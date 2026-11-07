@@ -15,7 +15,7 @@ import { api, yonetimApi } from '../../lib/api';
 import { CokSatirliGirdi, MetinGirdisi, OnayKutusu, SecimGirdisi } from './Alan';
 import { OnayDiyalogu } from './OnayDiyalogu';
 import { VeriTablosu } from './VeriTablosu';
-import { kimlikUret, metinVeyaNull, sayiyaCevir, type AlanHatalari } from './yardimci';
+import { kimlikUret, metinVeyaNull, panelHataMesaji, sayiyaCevir, type AlanHatalari } from './yardimci';
 
 interface UniteFormu {
   id: string;
@@ -71,7 +71,7 @@ export function UniteYonetimi() {
       setSehirler(sehirListesi);
       setYuklemeHatasi(null);
     } catch (hata: unknown) {
-      setYuklemeHatasi(hata instanceof Error ? hata.message : 'Üniteler yüklenemedi.');
+      setYuklemeHatasi(panelHataMesaji(hata, 'Üniteler yüklenemedi.'));
     } finally {
       setYukleniyor(false);
     }
@@ -169,7 +169,7 @@ export function UniteYonetimi() {
       setSiraElle(false);
       await yukle();
     } catch (hata: unknown) {
-      setIslemHatasi(hata instanceof Error ? hata.message : 'Ünite kaydedilemedi.');
+      setIslemHatasi(panelHataMesaji(hata, 'Ünite kaydedilemedi.'));
     } finally {
       setMesgul(false);
     }
@@ -219,7 +219,7 @@ export function UniteYonetimi() {
       setSiraElle(false);
       await yukle();
     } catch (hata: unknown) {
-      setIslemHatasi(hata instanceof Error ? hata.message : 'Şehir kaydedilemedi.');
+      setIslemHatasi(panelHataMesaji(hata, 'Şehir kaydedilemedi.'));
     } finally {
       setMesgul(false);
     }
@@ -241,7 +241,7 @@ export function UniteYonetimi() {
       // Silinen satırın düğmesi kaybolduğu için odak bölüm başlığına taşınır (SC 2.4.3).
       window.setTimeout(() => document.getElementById('unite-baslik')?.focus(), 0);
     } catch (hata: unknown) {
-      setIslemHatasi(hata instanceof Error ? hata.message : 'Ünite silinemedi.');
+      setIslemHatasi(panelHataMesaji(hata, 'Ünite silinemedi.'));
       setSilinecek(null);
     } finally {
       setSiliniyor(false);

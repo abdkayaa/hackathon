@@ -23,6 +23,7 @@ import { authUclari } from './routes/auth.ts';
 import { sinifUclari } from './routes/sinif.ts';
 import { canliUclari } from './routes/canli.ts';
 import { suresiGecmisOturumlariTemizle, eskiDenemeleriTemizle } from './auth/oturum.ts';
+import { gunlukSenkronize } from './yonetim/gunluk.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8787);
@@ -126,6 +127,17 @@ export async function sunucuKur() {
   // Süresi dolmuş oturumları ve eski giriş denemelerini temizle.
   await suresiGecmisOturumlariTemizle();
   await eskiDenemeleriTemizle();
+
+  // Paylaşılan yönetim günlüğünü açılışta uygula (Redis varsa).
+  await gunlukSenkronize();
+
+  // Her API isteğinden önce günlükteki yeni yönetim işlemlerini uygula:
+  // başka bir sunucu örneğinde eklenen eser/kullanıcı/sınıf burada da görünür.
+  // Redis yoksa bu kanca anında döner (yerel davranış değişmez).
+  app.addHook('onRequest', async (istek) => {
+    if (!istek.url.startsWith('/api/')) return;
+    await gunlukSenkronize();
+  });
 
   await app.register(authUclari);
   await app.register(sinifUclari);

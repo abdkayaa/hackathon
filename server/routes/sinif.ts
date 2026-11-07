@@ -24,6 +24,7 @@ import {
   koduNormalle,
 } from '../repo/sinif.ts';
 import { oturumGerekli } from '../auth/koruma.ts';
+import { gunlukYaz } from '../yonetim/gunluk.ts';
 
 class DogrulamaHatasi extends Error {}
 
@@ -88,7 +89,7 @@ export async function sinifUclari(app: FastifyInstance): Promise<void> {
     },
     async (istek, cevap) => {
       try {
-        const govde = istek.body as Record<string, unknown>;
+        const govde = (istek.body ?? {}) as Record<string, unknown>;
         const kod = zorunlu(govde.kod, 'kod');
         const dersId = zorunlu(govde.dersId, 'dersId');
 
@@ -96,6 +97,8 @@ export async function sinifUclari(app: FastifyInstance): Promise<void> {
         if (!tamam) {
           return cevap.code(404).send({ hata: 'Sınıf kodu veya ders bulunamadı.' });
         }
+        // İşlem günlüğü: sayaç bütün sunucu örneklerinde birleşsin.
+        await gunlukYaz({ t: 'sinif-tamamla', d: { kod, dersId } });
         return { tamam: true };
       } catch (hata) {
         if (hata instanceof DogrulamaHatasi) {
@@ -123,11 +126,16 @@ export async function sinifUclari(app: FastifyInstance): Promise<void> {
 
   app.post('/api/ogretmen/siniflar', { preHandler: oturumGerekli }, async (istek, cevap) => {
     try {
-      const govde = istek.body as Record<string, unknown>;
+      const govde = (istek.body ?? {}) as Record<string, unknown>;
       const ad = zorunlu(govde.ad, 'ad');
       if (ad.length > 120) throw new DogrulamaHatasi('"ad" en fazla 120 karakter olabilir.');
 
       const sinif = await sinifOlustur(istek.kullanici!.id, ad);
+      // İşlem günlüğü: sınıf kodu bütün sunucu örneklerinde açılabilsin.
+      await gunlukYaz({
+        t: 'sinif-ekle',
+        d: { kod: sinif.kod, ogretmenId: sinif.ogretmenId, ad: sinif.ad },
+      });
       return cevap.code(201).send(sinif);
     } catch (hata) {
       if (hata instanceof DogrulamaHatasi) {
@@ -171,6 +179,7 @@ export async function sinifUclari(app: FastifyInstance): Promise<void> {
     }
 
     await sinifDurumDegistir(sinif.kod, govde.aktif);
+    await gunlukYaz({ t: 'sinif-durum', d: { kod: sinif.kod, aktif: govde.aktif } });
     return { tamam: true };
   });
 }

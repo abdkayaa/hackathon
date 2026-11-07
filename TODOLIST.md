@@ -153,6 +153,16 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **Son doğrulama (7 Kasım, 3. tur):** **81 test dosyası / 783 test yeşil**, `npm run dogrula` (typecheck + test + build) temiz.
 - Not: `TODO-2026-11-07.md` P0/P1/P2 maddelerinin tamamı kapandı; yalnız dış bağımlılık/yol haritası kalemleri (telefonda mühür provası, PDF'lerden resmî içerik, arşiv koordinatları, Hatay teyidi, V1+V2 içerik varyantı kararı) açık.
 
+## 7 Kasım — canlı yönetim paneli: oturum + yazma kalıcılığı (4. tur)
+
+- [x] **Kök neden bulundu:** Vercel'de her API örneği `deploy/pgdata.tgz`'yi kendi `/tmp` kopyasına açıyor. Oturum ve yönetim yazmaları yalnızca o örnekte kalıyordu → panel açılıyor, sonraki istek başka örneğe düşünce "Bu işlem için giriş yapmalısın." (401) ve eklenen içerik kayboluyordu. Yerelde sorun yoktu (tek süreç); iki ayrı PGlite kopyalı örnekle birebir yeniden üretildi (A'da oturum 200, B'de 401; A'da eklenen eser B'de yok).
+- [x] **Ortak oturum deposu.** `server/redis.ts` (Upstash REST) + `server/auth/oturum.ts`: oturumlar Redis'te (`kokavi:oturum:<sha256>` + kullanıcı ters indeksi, TTL). Redis yoksa yerel `session` tablosu (yerel/test davranışı değişmedi). Çıkış/parola değişimi/pasifleştirme Redis oturumlarını da düşürür; Redis'te YOKLUK geçersizliktir (başka örnekteki eski yerel kayıt diriltmez).
+- [x] **Ortak yazma günlüğü.** `server/yonetim/gunluk.ts`: başarılı yönetim yazmaları (eser/ünite/şehir/külliye/ders/kullanıcı/sınıf/anonim sayaç) Redis listesine işlem olarak eklenir; her örnek her API isteğinden önce yeni işlemleri kendi PGlite kopyasına uygular. Redis yoksa devre dışı (yerel aynı). Sağlık ucu `/api/saglik` artık `gunluk` ve `oturumDeposu` alanlarını döner.
+- [x] **Panel oturum kurtarma.** `src/lib/api.ts` `ApiHatasi` (durum + kod + detay) fırlatır; 401'de `kokavi-oturum-bitti` olayı yayınlanır. `KorumaliPanel` paneli AÇIK tutup üstte yeniden giriş katmanı açar; form verisi korunur, giriş sonrası kaydetme yeniden denenebilir. Panel hata metinleri `panelHataMesaji()` ile dostu (401/403/429/5xx).
+- [x] **Veri bütünlüğü düzeltmeleri.** POST uçlarında var olan kimlik artık **409** (eser/ünite/şehir/külliye/ders) — "yeni" kayıt eskiyi sessizce ezmez. Eser/ders yazımı **tek transaction** (çakışan egzersiz/kalem → eski kayıt korunur, yarım kayıt yok). Gövdesiz POST'lar 500 yerine 400; 500 yanıtlarında ham hata `detay`'ı istemciye dönmez. Sıra negatif/ondalık olamaz; `yayinda`/`aktif` yalnız boolean (string "false" yayınlamaz). Ders PUT var olmayan kimlikte 404.
+- [x] **Testler:** `tests/yonetim-gunlugu.test.ts` (10: iki örnek senkronu, idempotent, kullanıcı girişi, sayaç, transaction), `tests/oturum-redis.test.ts` (6: sahte Upstash REST ile oturum yaz/oku/sil, yerel kayıt silinse bile geçerlilik, günlük uygulama). Tarayıcı doğrulaması: `_calisma/e2e/lead-dogrulama.cjs` 10/10 (giriş, hızlı ekleme, 409, düzenle, sil, 401 kurtarma + kaydetme).
+- [x] **Son doğrulama (7 Kasım, 4. tur):** **83 test dosyası / 799 test yeşil**, `npm run dogrula` (typecheck + test + build) temiz; `npm run build:vercel` yenilendi.
+
 ---
 
 ## Nasıl çalışılır

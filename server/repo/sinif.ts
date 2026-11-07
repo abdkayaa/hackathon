@@ -73,6 +73,21 @@ export async function sinifOlustur(ogretmenId: string, ad: string): Promise<Sini
   throw new Error('Sınıf kodu üretilemedi, tekrar dene.');
 }
 
+/**
+ * Kimliği hazır bir sınıf kaydı ekler.
+ *
+ * Yönetim işlem günlüğü (`server/yonetim/gunluk.ts`) sınıf kaydını başka bir
+ * sunucu örneğinde birebir oluşturabilsin diye kod dışarıdan verilir.
+ */
+export async function sinifEkle(kod: string, ogretmenId: string, ad: string): Promise<void> {
+  const db = await veritabaniAl();
+  await db.query(
+    `INSERT INTO class_code (kod, ogretmen_id, ad) VALUES ($1, $2, $3)
+     ON CONFLICT (kod) DO NOTHING`,
+    [kod, ogretmenId, ad.trim().slice(0, 120)],
+  );
+}
+
 export async function sinifGetir(kod: string): Promise<Sinif | null> {
   const normal = koduNormalle(kod);
   if (!normal) return null;

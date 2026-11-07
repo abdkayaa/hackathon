@@ -25,6 +25,7 @@ import { KullaniciYonetimi } from './KullaniciYonetimi';
 import { OnayDiyalogu } from './OnayDiyalogu';
 import { UniteYonetimi } from './UniteYonetimi';
 import { VeriTablosu } from './VeriTablosu';
+import { panelHataMesaji } from './yardimci';
 import './panel.css';
 
 /** Yeni kayıt formunu açan rota son eki. */
@@ -164,7 +165,7 @@ export function PanelSayfasi({ eserId }: PanelSayfasiProps) {
       setKulliyeler(kulliyeSonuc);
       setYuklemeHatasi(null);
     } catch (hata: unknown) {
-      setYuklemeHatasi(hata instanceof Error ? hata.message : 'Panel verileri yüklenemedi.');
+      setYuklemeHatasi(panelHataMesaji(hata, 'Panel verileri yüklenemedi.'));
     } finally {
       if (!sessiz) setYukleniyor(false);
     }
@@ -245,7 +246,7 @@ export function PanelSayfasi({ eserId }: PanelSayfasiProps) {
     } catch (hata: unknown) {
       setBildirim({
         tur: 'hata',
-        metin: hata instanceof Error ? hata.message : 'Eser silinemedi.',
+        metin: panelHataMesaji(hata, 'Eser silinemedi.'),
       });
       setSilinecek(null);
     } finally {

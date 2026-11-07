@@ -4,10 +4,18 @@ Temel adres: `http://127.0.0.1:8787` · Tüm istek/yanıt gövdesi **JSON**.
 Oturum, `kokavi_oturum` adlı **httpOnly çerezde** tutulur (tarayıcı istemcisi
 `credentials: 'include'` göndermelidir).
 
+**Ortak oturum deposu:** Vercel'de her sunucu örneği ayrı geçici PGlite
+kopyasıyla çalıştığı için oturum yalnızca yerel tabloda tutulamaz. Upstash Redis
+bağlıysa oturum kaydı Redis'te tutulur (`/api/saglik` → `oturumDeposu: "redis"`);
+Redis yoksa yerel `session` tablosu kullanılır (`"yerel"`). Aynı depo, yönetim
+yazmalarını (eser/kullanıcı/sınıf/sayaç) sunucu örnekleri arasında paylaşır
+(`gunluk: "redis"`); yoksa yalnızca yazan örnek görür (`"kapali"`).
+
 CLI/test istemcileri alternatif olarak `Authorization: Bearer <belirtec>`
 başlığını kullanabilir (`POST /api/auth/giris` yanıtındaki `belirtec`).
 
-**Hata biçimi:** `{ "hata": "Türkçe mesaj", "kod"?: "MAKINE_KODU", "detay"?: [...] }`
+**Hata biçimi:** `{ "hata": "Türkçe mesaj", "kod"?: "MAKINE_KODU", "detay"?: [...] }`.
+500 yanıtları istemciye ham hata metni (`detay`) DÖNDÜRMEZ; ayrıntı yalnız sunucu günlüğündedir.
 
 | Kod | Anlam |
 |---|---|
@@ -15,7 +23,7 @@ başlığını kullanabilir (`POST /api/auth/giris` yanıtındaki `belirtec`).
 | 401 | Giriş yapılmamış (`GIRIS_GEREKLI`) |
 | 403 | Yetki yok (`YETKI_YOK`) |
 | 404 | Kayıt bulunamadı |
-| 409 | Çakışma (e-posta zaten var) |
+| 409 | Çakışma (e-posta zaten var; POST ile var olan kimlik) |
 | 415 | Desteklenmeyen içerik türü (gövdeli istekte) |
 | 429 | Hız sınırı / kaba kuvvet kilidi (`HIZ_SINIRI`, `COK_FAZLA_DENEME`) |
 
@@ -25,7 +33,7 @@ başlığını kullanabilir (`POST /api/auth/giris` yanıtındaki `belirtec`).
 
 | Metot | Yol | Dönüş |
 |---|---|---|
-| `GET` | `/api/saglik` | `{ durum: "calisiyor", depo: "redis" \| "bellek", zaman: ISO }` — `depo`, canlı yarışma odalarının ortak depoda mı tutulduğunu söyler; yayında `bellek` ise canlı yarışma sunucu örnekleri arasında bölünür |
+| `GET` | `/api/saglik` | `{ durum: "calisiyor", depo: "redis" \| "bellek", gunluk: "redis" \| "kapali", oturumDeposu: "redis" \| "yerel", zaman: ISO }` — `depo` canlı yarışma odalarının, `gunluk` yönetim yazmalarının, `oturumDeposu` oturumların ortak depoda mı tutulduğunu söyler; yayında `bellek`/`kapali`/`yerel` ise istek farklı sunucu örneklerine düştüğünde veri bölünür |
 | `GET` | `/api/yol` | `{ sehirler: YolSehri[] }` — öğrenme yolu iskeleti |
 | `GET` | `/api/sehirler` | `Sehir[]` |
 | `GET` | `/api/uniteler?sehir=<id>` | `Unite[]` |
@@ -68,16 +76,20 @@ harf, bir büyük harf, bir rakam, tek karakter tekrarı değil.
 | `GET` | `/api/yonetim/kullanicilar` | `Kullanici[]` |
 | `POST` | `/api/yonetim/kullanicilar` | `{email, ad, parola, rol}` · 409 e-posta var |
 | `PATCH` | `/api/yonetim/kullanicilar/:id` | `{aktif}` — kendi hesabını kapatamaz |
-| `POST` | `/api/yonetim/sehirler` | `{id, ad, sira, aktif?}` |
-| `POST` | `/api/yonetim/uniteler` | `{id, sehirId, ad, sira, aciklama?}` |
+| `POST` | `/api/yonetim/sehirler` | `{id, ad, sira, aktif?}` · var olan kimlik → 409 |
+| `POST` | `/api/yonetim/uniteler` | `{id, sehirId, ad, sira, aciklama?}` · var olan kimlik → 409 |
 | `DELETE` | `/api/yonetim/uniteler/:id` | — |
-| `POST` | `/api/yonetim/kulliyeler` | `{id, ad, sehirId, bani?, aciklama?}` |
-| `POST` | `/api/yonetim/eserler` | `EserGirdisi` — aşağıya bakın |
-| `PUT` | `/api/yonetim/eserler/:id` | `EserGirdisi` |
-| `DELETE` | `/api/yonetim/eserler/:id` | Gelir kalemleri CASCADE silinir |
-| `POST` | `/api/yonetim/dersler` | `DersGirdisi` — en az 1 egzersiz zorunlu |
-| `PUT` | `/api/yonetim/dersler/:id` | `DersGirdisi` |
+| `POST` | `/api/yonetim/kulliyeler` | `{id, ad, sehirId, bani?, aciklama?}` · var olan kimlik → 409 |
+| `POST` | `/api/yonetim/eserler` | `EserGirdisi` — aşağıya bakın · **var olan kimlik → 409** (upsert yalnız PUT'ta) |
+| `PUT` | `/api/yonetim/eserler/:id` | `EserGirdisi` · 404 |
+| `DELETE` | `/api/yonetim/eserler/:id` | Gelir kalemleri, fotoğraflar, dersler CASCADE silinir |
+| `POST` | `/api/yonetim/dersler` | `DersGirdisi` — en az 1 egzersiz zorunlu · var olan kimlik → 409 |
+| `PUT` | `/api/yonetim/dersler/:id` | `DersGirdisi` · 404 |
 | `DELETE` | `/api/yonetim/dersler/:id` | — |
+
+> POST = yeni kayıt; var olan kimlik 409 döner ve ESKİ kayıt korunur (sessiz
+> veri ezme yok). Ders ve eser yazımları tek transaction'dır: egzersiz/kalem
+> yazımı hata verirse eski kayıt olduğu gibi kalır.
 
 ### `EserGirdisi`
 
