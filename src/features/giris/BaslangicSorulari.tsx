@@ -3,7 +3,7 @@
  * Cevaplar yalnızca cihazda tutulur (src/lib/tercihler.ts). Her soru atlanabilir.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { IkonGeri, IkonTik } from '../../app/Ikonlar';
+import { IkonGeri, IkonPusula, IkonTik } from '../../app/Ikonlar';
 import {
   hedefDersSayisi,
   tercihleriOku,
@@ -64,6 +64,23 @@ function Secenek({ secili, onClick, children }: SecenekProps) {
   );
 }
 
+/**
+ * Dekoratif kahraman bandı: gerçek bir Bursa eseri fotoğrafı (Ulucami, akşam ışığı).
+ * Fotoğraf CSS arka planı olarak verilir; yüklenemezse bandın token'lı zemin dokusu
+ * görünür, kırık görsel simgesi oluşmaz. `aria-hidden`: bilgi taşımaz, başlık
+ * hemen altındadır (SC 1.1.1 süs görsel kuralı).
+ */
+function Kahraman() {
+  return (
+    <figure className="baslangic__kahraman" aria-hidden="true">
+      <span className="baslangic__kahraman-etiket">
+        <IkonPusula boyut={18} />
+        Kök Avı · Keşfe başla
+      </span>
+    </figure>
+  );
+}
+
 function ozetMesaji(t: Tercihler): string {
   if (t.onBilgi === 'yeni') return 'Hiç sorun değil! En baştan, adım adım keşfedeceğiz.';
   if (t.onBilgi === 'cok') return 'Harika! Bildiklerini derslerde sınayabilirsin.';
@@ -111,35 +128,48 @@ export function BaslangicSorulari() {
   if (adim >= SORU_SAYISI) {
     const ders = t.gunlukHedef ? hedefDersSayisi(t.gunlukHedef) : null;
     return (
-      <div className="baslangic">
-        <h1 className="baslangic__baslik" ref={baslikRef} tabIndex={-1}>
-          Hazırsın!
-        </h1>
-        <p className="baslangic__aciklama">{ozetMesaji(t)}</p>
-        <dl className="baslangic__ozet">
-          <div>
-            <dt>Sınıf</dt>
-            <dd>{t.sinif ? SINIF_ADLARI[t.sinif] : 'Belirtilmedi'}</dd>
+      <div className="baslangic-sahne">
+        <div className="baslangic">
+          <Kahraman />
+          <div className="baslangic__govde">
+            <h1 className="baslangic__baslik" ref={baslikRef} tabIndex={-1}>
+              Hazırsın!
+            </h1>
+            <p className="baslangic__aciklama">{ozetMesaji(t)}</p>
+            <dl className="baslangic__ozet">
+              <div>
+                <dt>Sınıf</dt>
+                <dd>{t.sinif ? SINIF_ADLARI[t.sinif] : 'Belirtilmedi'}</dd>
+              </div>
+              <div>
+                <dt>Merak ettiklerin</dt>
+                <dd>
+                  {t.ilgiler.length ? t.ilgiler.map((i) => ILGI_ADLARI[i]).join(', ') : 'Hepsi'}
+                </dd>
+              </div>
+              <div>
+                <dt>Günlük hedef</dt>
+                <dd>{ders ? `${t.gunlukHedef} dakika · ${ders} ders` : 'Serbest'}</dd>
+              </div>
+            </dl>
+            <p className="baslangic__not">Cevapların yalnızca bu cihazda kalır.</p>
+            <p className="baslangic__ipucu">
+              Seçtiğin ilgi alanları yolda öncelikli olur. Değiştirmek için “Cevaplarımı değiştir”
+              düğmesini kullan.
+            </p>
+            <div className="baslangic__eylemler">
+              <a className="dugme dugme--genis" href="#/bugun">
+                Yola başla
+              </a>
+              <button
+                type="button"
+                className="dugme dugme--ikincil dugme--genis"
+                onClick={() => setAdim(0)}
+              >
+                Cevaplarımı değiştir
+              </button>
+            </div>
           </div>
-          <div>
-            <dt>Merak ettiklerin</dt>
-            <dd>
-              {t.ilgiler.length ? t.ilgiler.map((i) => ILGI_ADLARI[i]).join(', ') : 'Hepsi'}
-            </dd>
-          </div>
-          <div>
-            <dt>Günlük hedef</dt>
-            <dd>{ders ? `${t.gunlukHedef} dakika · ${ders} ders` : 'Serbest'}</dd>
-          </div>
-        </dl>
-        <p className="baslangic__not">Cevapların yalnızca bu cihazda kalır.</p>
-        <div className="baslangic__eylemler">
-          <a className="dugme dugme--genis" href="#/bugun">
-            Yola başla
-          </a>
-          <button type="button" className="dugme dugme--ikincil dugme--genis" onClick={() => setAdim(0)}>
-            Cevaplarımı değiştir
-          </button>
         </div>
       </div>
     );
@@ -182,40 +212,45 @@ export function BaslangicSorulari() {
   }
 
   return (
-    <div className="baslangic">
-      <p className="baslangic__ilerleme">
-        Soru {adim + 1} / {SORU_SAYISI}
-      </p>
-      <div
-        className="baslangic__cubuk"
-        role="progressbar"
-        aria-label="Sorular"
-        aria-valuemin={0}
-        aria-valuemax={SORU_SAYISI}
-        aria-valuenow={adim + 1}
-      >
-        <span style={{ width: `${((adim + 1) / SORU_SAYISI) * 100}%` }} />
-      </div>
-      <h1 className="baslangic__baslik" ref={baslikRef} tabIndex={-1}>
-        {soru}
-      </h1>
-      {ipucu && <p className="baslangic__aciklama">{ipucu}</p>}
-      <ul className="baslangic__secenekler" aria-label={soru}>
-        {secenekler}
-      </ul>
-      <div className="baslangic__gezinme">
-        {adim > 0 && (
-          <button type="button" className="dugme dugme--ikincil" onClick={() => setAdim(adim - 1)}>
-            <IkonGeri boyut={20} />
-            Geri
-          </button>
-        )}
-        <button type="button" className="dugme dugme--ikincil" onClick={atla}>
-          Atla
-        </button>
-        <button type="button" className="dugme" onClick={() => ileri()}>
-          {adim === SORU_SAYISI - 1 ? 'Bitir' : 'Devam'}
-        </button>
+    <div className="baslangic-sahne">
+      <div className="baslangic">
+        <Kahraman />
+        <div className="baslangic__govde">
+          <p className="baslangic__ilerleme">
+            Soru {adim + 1} / {SORU_SAYISI}
+          </p>
+          <div
+            className="baslangic__cubuk"
+            role="progressbar"
+            aria-label="Sorular"
+            aria-valuemin={0}
+            aria-valuemax={SORU_SAYISI}
+            aria-valuenow={adim + 1}
+          >
+            <span style={{ width: `${((adim + 1) / SORU_SAYISI) * 100}%` }} />
+          </div>
+          <h1 className="baslangic__baslik" ref={baslikRef} tabIndex={-1}>
+            {soru}
+          </h1>
+          {ipucu && <p className="baslangic__aciklama">{ipucu}</p>}
+          <ul className="baslangic__secenekler" aria-label={soru}>
+            {secenekler}
+          </ul>
+          <div className="baslangic__gezinme">
+            {adim > 0 && (
+              <button type="button" className="dugme dugme--ikincil" onClick={() => setAdim(adim - 1)}>
+                <IkonGeri boyut={20} />
+                Geri
+              </button>
+            )}
+            <button type="button" className="dugme dugme--ikincil" onClick={atla}>
+              Atla
+            </button>
+            <button type="button" className="dugme" onClick={() => ileri()}>
+              {adim === SORU_SAYISI - 1 ? 'Bitir' : 'Devam'}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

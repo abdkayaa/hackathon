@@ -58,13 +58,17 @@ export function BugunSayfasi() {
     () => ilerleme.tamamlananDersler.length === 0 && !tanitimGorulduMu(),
   );
 
+  const tercih = tercihleriOku();
   const toplamDers = yol?.sehirler.reduce((t, s) => t + s.toplamSayi, 0) ?? 0;
   const tamamlanan = ilerleme.tamamlananDersler.length;
-  const siradaki = siradakiDers(yol, gorunum);
+  const siradaki = siradakiDers(yol, gorunum, tercih.ilgiler);
   const hafta = haftaGunleri(seri.bugun);
 
   const tercihYok = !tercihVarMi();
-  const gunlukHedef = tercihleriOku().gunlukHedef;
+  const gunlukHedef = tercih.gunlukHedef;
+  // Kişisel sıra: seçilen ilgiler sıradaki dersi değiştirdiyse kartta belli olsun.
+  const siradakiVarsayilan = siradakiDers(yol, gorunum);
+  const kisiselMi = !!siradaki && !!siradakiVarsayilan && siradaki.dersId !== siradakiVarsayilan.dersId;
 
   let sira = 0;
 
@@ -111,6 +115,7 @@ export function BugunSayfasi() {
             <span className="mozaik__icerik">
               <span className="mozaik__ust">
                 Sıradaki ders · {siradaki.sehirAdi}
+                {kisiselMi ? ' · ilgine göre' : ''}
               </span>
               <span className="mozaik__eser">{kisaAd(siradaki.eserAdi)}</span>
               <span className="mozaik__eylem">

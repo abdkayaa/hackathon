@@ -91,6 +91,23 @@ describe('BaslangicSorulari ekranı', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Geri' }));
     expect(screen.getByRole('button', { name: '6. sınıf' })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('kahraman bandı dekoratiftir: aria-hidden, erişilebilirlik ağacında görsel yok', () => {
+    const { container } = render(<BaslangicSorulari />);
+    const kahraman = container.querySelector('.baslangic__kahraman');
+    expect(kahraman).not.toBeNull();
+    expect(kahraman).toHaveAttribute('aria-hidden', 'true');
+    // Fotoğraf CSS arka planıdır: kırık görsel simgesi oluşmaz, ekran okuyucuya
+    // süs görsel olarak da girmez (SC 1.1.1).
+    expect(kahraman!.querySelector('img')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('özet ekranı seçilen ilgi alanlarının yolda öncelikli olacağını söyler', () => {
+    render(<BaslangicSorulari />);
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'Atla' }));
+    expect(screen.getByText(/ilgi alanları yolda öncelikli/)).toBeInTheDocument();
+  });
 });
 
 describe('Bugün ekranı: tanışma kartı', () => {

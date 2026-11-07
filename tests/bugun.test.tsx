@@ -95,6 +95,30 @@ describe('Bugün ekranı', () => {
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Atla' })).toBeNull());
   });
 
+  it('tercihlere göre sıradaki ders değişir: ilgiye uyan ders öne alınır', async () => {
+    localStorage.setItem(
+      'kokavi.tercihler.v1',
+      JSON.stringify({ sinif: null, ilgiler: ['han'], gunlukHedef: null, onBilgi: null }),
+    );
+    const { mozaik } = await ac();
+    const ders = await within(mozaik).findByRole('link', { name: /başla/i });
+    expect(ders).toHaveTextContent('Koza Hanı');
+    expect(ders).toHaveTextContent('ilgine göre');
+  });
+
+  it('Yol ekranında "Devam et" ilgiye uyan derse taşınır', async () => {
+    localStorage.setItem(
+      'kokavi.tercihler.v1',
+      JSON.stringify({ sinif: null, ilgiler: ['han'], gunlukHedef: null, onBilgi: null }),
+    );
+    window.location.hash = '#/yol';
+    const { App } = await import('../src/app/App');
+    render(<App />);
+    await screen.findByRole('heading', { level: 1, name: /öğrenme yolu/i });
+    const devam = await screen.findByRole('link', { name: /Koza Hanı Devam et/i });
+    expect(devam.getAttribute('href')).toBe('#/ders/bursa-u1-d2');
+  });
+
   it('axe ihlali yok', async () => {
     const { container } = await ac();
     const s = await axe.run(container, {
