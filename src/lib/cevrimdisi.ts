@@ -96,7 +96,8 @@ export async function cevrimdisiHazirla(): Promise<boolean> {
 
     const isler: (() => Promise<unknown>)[] = [];
     for (const ders of dersler) {
-      isler.push(() => fetch(`/api/ders/${encodeURIComponent(ders.dersId)}`));
+      // Uç adı `/api/dersler/:id` (bkz. src/lib/api.ts → api.ders).
+      isler.push(() => fetch(`/api/dersler/${encodeURIComponent(ders.dersId)}`));
     }
     for (const eserId of eserIdler) {
       isler.push(() => fetch(`/gorseller/${encodeURIComponent(eserId)}/k.webp`));

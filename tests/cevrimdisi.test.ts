@@ -52,7 +52,7 @@ beforeEach(() => {
         url.includes('/api/kulliyeler')
       )
         return json([]);
-      if (url.includes('/api/ders/')) return json({ id: 'ders' });
+      if (url.includes('/api/dersler/')) return json({ id: 'ders' });
       return new Response('', { status: 200 });
     }),
   );
@@ -65,8 +65,8 @@ describe('cevrimdisiHazirla', () => {
     expect(oldu).toBe(true);
     expect(cagrilan).toEqual(
       expect.arrayContaining([
-        '/api/ders/bursa-u1-d1',
-        '/api/ders/bursa-u1-d2',
+        '/api/dersler/bursa-u1-d1',
+        '/api/dersler/bursa-u1-d2',
         '/gorseller/bursa-ulucami/k.webp',
         '/gorseller/bursa-ulucami/1.webp',
         '/gorseller/bursa-koza-hani/k.webp',
@@ -108,6 +108,6 @@ describe('service worker yapılandırması', () => {
   });
 
   it('API çalışma zamanı önbelleği tüm içerik uçlarını kapsar', () => {
-    expect(yapilandirma).toContain('eserler|uniteler|sehirler|kulliyeler|yol|ders|filtreler');
+    expect(yapilandirma).toContain('eserler|uniteler|sehirler|kulliyeler|yol|dersler|filtreler');
   });
 });

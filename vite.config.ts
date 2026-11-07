@@ -72,7 +72,7 @@ export default defineConfig({
             // 4 sn'de gelmezse ya da internet yoksa son kopya.
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin &&
-              /^\/api\/(eserler|uniteler|sehirler|kulliyeler|yol|ders|filtreler)\b/.test(url.pathname),
+              /^\/api\/(eserler|uniteler|sehirler|kulliyeler|yol|dersler|filtreler)\b/.test(url.pathname),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'kokavi-api',
