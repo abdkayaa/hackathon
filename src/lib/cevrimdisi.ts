@@ -71,6 +71,10 @@ async function havuz(isler: readonly (() => Promise<unknown>)[], eszamanli = ESZ
 export async function cevrimdisiHazirla(): Promise<boolean> {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   if (!navigator.onLine || calisiyor || cevrimdisiHazirMi()) return false;
+  // Service worker sayfayı kontrol etmiyorsa istekler önbelleğe YAZILMAZ:
+  // bayat "hazır" damgası bırakmamak için hiç başlamayız (ilk kurulum yarışı).
+  const sw = (navigator as Navigator & { serviceWorker?: ServiceWorkerContainer }).serviceWorker;
+  if (sw && !sw.controller) return false;
   // Tasarruf modu (Save-Data): kullanıcının veri tasarrufuna saygı.
   const baglanti = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   if (baglanti?.saveData) return false;
