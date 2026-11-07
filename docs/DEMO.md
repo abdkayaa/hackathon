@@ -127,7 +127,7 @@ defter, harita/Keşfet. *"Süre nedeniyle atladık; canlı üründe hepsi var."*
 
 - ⛔ "Her ders TTS ile dinlenebilir / toplu ses dosyası var." → **Ses dosyası yok**; yalnız cihaz sesi ve yalnız "Dinle" düğmesi.
 - ⛔ "Köstik ile yapay zekâ sohbeti var." → 26 Ekim'de **kaldırıldı**; maskot kalır, sohbet yok.
-- ⛔ "Canlı sınıf yarışması / Kahoot tarzı oyun." → Çocuk akışından çıkarıldı; yetişkin **Giriş**'ten açılır. Sunumda yalnız `/api/saglik` `"depo":"redis"` ise gösterilir; `"bellek"` ise gösterilmez.
+- ⛔ "Canlı sınıf yarışması / Kahoot tarzı oyun." → Çocuk akışından çıkarıldı; **Profil > Giriş** bölümünden açılır. Sunumda yalnız `/api/saglik` `"depo":"redis"` ise gösterilir; `"bellek"` ise gösterilmez.
 - ⛔ "80 eser tamamlandı." → Bursa'da **33**; 80 **hedef/yol haritası**.
 - ⛔ "Her şey arşiv numaralı / her değer vakfiyeden." → Gerçek arşiv referansı **6/57**; resmî envanter künyesi **55/57**.
 - ⛔ "Tüm gelir oranları belgeli." → **4/57** belgeli; kalanında ekran "belgelenememiştir" der.

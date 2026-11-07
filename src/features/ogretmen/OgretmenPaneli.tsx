@@ -185,7 +185,7 @@ function PanelIcerik({ kullanici, cikisYap }: PanelIcerikProps) {
 
       <p className="metin-ikincil">
         Sınıfını oluştur, kodu tahtaya yaz; çocuklar o kodla katılır. Dersler bitirildikçe sınıfın
-        ortak ilerlemesi burada birikir — <strong>kimin</strong> bitirdiği değil,{' '}
+        ortak ilerlemesi burada birikir: <strong>kimin</strong> bitirdiği değil,{' '}
         <strong>kaç kez</strong> bitirildiği.
       </p>
 

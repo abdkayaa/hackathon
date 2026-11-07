@@ -8,6 +8,10 @@
  * PDF uyumu ve pedagojik kurallar için bkz. src/lib/carsi.ts başlığı.
  * Kısaca: elmas yalnızca ders bitirerek kazanılır, hiç kaybedilmez; elmasla
  * bilgi satın alınmaz; öğrenme yolu her zaman ücretsizdir.
+ *
+ * Profil sayfasının içinde bir BÖLÜM olarak yaşar (ayrı sekme sayfası değil).
+ * `#/carsi` rotası bu bölüme kaydırır; üst çubuktaki elmas göstergesi oraya
+ * gitmeye devam eder.
  */
 import { useState } from 'react';
 import { useDurum } from '../../app/DurumSaglayici';
@@ -54,7 +58,7 @@ function FiyatDugmesi({
   );
 }
 
-export function CarsiSayfasi() {
+export function CarsiBolumu() {
   const { ilerleme, carsi, satinAl, sec, yol, yolIskeleti } = useDurum();
   const [mesaj, setMesaj] = useState<string>('');
   const [indiriliyor, setIndiriliyor] = useState<string | null>(null);
@@ -103,10 +107,17 @@ export function CarsiSayfasi() {
   const kilitliSehirler = yol?.sehirler.filter((s) => s.kilitli) ?? [];
 
   return (
-    <div className="yigin carsi" style={{ gap: 'var(--b-5)' }}>
+    <section
+      id="carsi"
+      className="yigin carsi profil__bolum-kabi"
+      aria-labelledby="profil-carsi-baslik"
+      style={{ gap: 'var(--b-5)' }}
+    >
       <div className="carsi-ust">
         <div>
-          <h1>Vakıf Çarşısı</h1>
+          <h2 id="profil-carsi-baslik" tabIndex={-1}>
+            Vakıf Çarşısı
+          </h2>
           <p className="metin-ikincil" style={{ margin: 0 }}>
             Eskiden çarşının dükkân kiraları camiyi ve medreseyi yaşatırdı. Burada da elmasların bir
             işe yarar.
@@ -143,7 +154,7 @@ export function CarsiSayfasi() {
 
       {/* --- Avatar ------------------------------------------------------- */}
       <section aria-labelledby="carsi-avatar" className="yigin" style={{ gap: 'var(--b-3)' }}>
-        <h2 id="carsi-avatar" className="carsi-baslik">Kâşif avatarın</h2>
+        <h3 id="carsi-avatar" className="carsi-baslik">Kâşif avatarın</h3>
         <ul className="carsi-izgara">
           {AVATARLAR.map((urun) => {
             const sahip = sahipMi(carsi, urun);
@@ -172,7 +183,7 @@ export function CarsiSayfasi() {
 
       {/* --- Defter teması ------------------------------------------------ */}
       <section aria-labelledby="carsi-tema" className="yigin" style={{ gap: 'var(--b-3)' }}>
-        <h2 id="carsi-tema" className="carsi-baslik">Kâşif Defteri teması</h2>
+        <h3 id="carsi-tema" className="carsi-baslik">Kâşif Defteri teması</h3>
         <ul className="carsi-izgara">
           {DEFTER_TEMALARI.map((urun) => {
             const sahip = sahipMi(carsi, urun);
@@ -205,9 +216,9 @@ export function CarsiSayfasi() {
           <IkonIpucu boyut={24} />
         </span>
         <div style={{ flex: 1 }}>
-          <h2 id="carsi-ipucu" className="carsi-baslik" style={{ margin: 0 }}>
+          <h3 id="carsi-ipucu" className="carsi-baslik" style={{ margin: 0 }}>
             Ek ipucu
-          </h2>
+          </h3>
           <p className="metin-ikincil" style={{ margin: 0 }}>
             Bir soruda yanlış yaptıktan sonra dersin kavram kartlarını yeniden açar. Şu an{' '}
             <strong>{carsi.ipucuHakki}</strong> hakkın var.
@@ -220,7 +231,7 @@ export function CarsiSayfasi() {
 
       {/* --- Çevrimdışı paket -------------------------------------------- */}
       <section aria-labelledby="carsi-cevrimdisi" className="yigin" style={{ gap: 'var(--b-3)' }}>
-        <h2 id="carsi-cevrimdisi" className="carsi-baslik">Çevrimdışı paket</h2>
+        <h3 id="carsi-cevrimdisi" className="carsi-baslik">Çevrimdışı paket</h3>
         <p className="metin-ikincil" style={{ margin: 0 }}>
           Bir şehrin bütün derslerini telefona indir; internet olmadan da çalış.
         </p>
@@ -255,7 +266,7 @@ export function CarsiSayfasi() {
 
       {/* --- Şehir paketi (erken açma) ------------------------------------ */}
       <section aria-labelledby="carsi-sehir" className="yigin" style={{ gap: 'var(--b-3)' }}>
-        <h2 id="carsi-sehir" className="carsi-baslik">Yeni şehir paketi</h2>
+        <h3 id="carsi-sehir" className="carsi-baslik">Yeni şehir paketi</h3>
         <p className="metin-ikincil" style={{ margin: 0 }}>
           Şehirler sırayla, ücretsiz açılır. Beklemek istemezsen bir şehri erken açabilirsin.
         </p>
@@ -291,6 +302,6 @@ export function CarsiSayfasi() {
           </ul>
         )}
       </section>
-    </div>
+    </section>
   );
 }

@@ -1423,7 +1423,7 @@
   margin: 0 0 var(--b-4);
   padding: var(--b-3) var(--b-4);
   border: 2px solid var(--vurgu);
-  border-radius: var(--r-3);
+  border-radius: var(--kose-md);
   background: var(--vurgu-yumusak);
   color: var(--metin);
 }

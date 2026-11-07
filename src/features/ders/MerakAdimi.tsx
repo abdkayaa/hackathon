@@ -22,7 +22,7 @@ export function MerakAdimi({ merak, onDevam }: Props) {
         <h3 className="ders-soru">{merak.soru}</h3>
       </div>
       <p className="metin-soluk">
-        Aklına ilk geleni seç. Burada yanlış cevap yok — sadece tahmin.
+        Aklına ilk geleni seç. Burada yanlış cevap yok, sadece tahmin.
       </p>
 
       <div className="yigin ders-secenekler" role="group" aria-label="Tahmin seçenekleri">

@@ -444,7 +444,6 @@ a.patika__baglanti:active .patika__devam {
   font-size: var(--yazi-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   white-space: nowrap;
   transform: rotate(-8deg);
   box-shadow: inset 0 0 0 2px var(--zemin), inset 0 0 0 3px var(--vurgu-koyu);

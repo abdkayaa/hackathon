@@ -426,7 +426,7 @@ function SaltOkunurGaleri({
                     className="panel__foto"
                     src={foto.url}
                     // `alt` ZORUNLU — hiçbir görsel etiketsiz kalmaz.
-                    alt={alt ?? `${gosterilecekAd} — arşiv fotoğrafı`}
+                    alt={alt ?? `${gosterilecekAd} (arşiv fotoğrafı)`}
                   />
                   {alt === null ? (
                     <span className="panel__foto-uyari">
@@ -761,7 +761,7 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
                   alan('kulliyeId', '');
                 }}
                 secenekler={sehirSecenekleri}
-                bosEtiket="— Şehir seçin —"
+                bosEtiket="Şehir seçin"
                 hata={hatalar['eser-sehir']}
                 zorunlu
               />
@@ -788,7 +788,7 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
                 deger={form.kulliyeId}
                 onDegistir={(deger) => alan('kulliyeId', deger)}
                 secenekler={kulliyeSecenekleri}
-                bosEtiket="— Külliye yok —"
+                bosEtiket="Külliye yok"
                 ipucu={
                   kulliyeSecenekleri.length === 0
                     ? 'Bu şehirde tanımlı külliye yok.'
@@ -928,7 +928,7 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
                     deger={satir.tip ?? ''}
                     onDegistir={(deger) => kalemDegistir(satir.anahtar, { tip: tipCoz(deger) })}
                     secenekler={TIP_SECENEKLERI}
-                    bosEtiket="— Belirsiz —"
+                    bosEtiket="Belirsiz"
                     ipucu="Gelir: para nereden geliyor. Gider: nereye harcanıyor."
                   />
                   <MetinGirdisi
@@ -975,8 +975,8 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
               {(ozellikler) => (
                 <output {...ozellikler} className="panel__cikti">
                   {belgeli
-                    ? `Belgeli — ${oranliSayi} kalemde oran verilmiş`
-                    : 'Belge bulunamadı — hiçbir kalemde oran yok'}
+                    ? `Belgeli: ${oranliSayi} kalemde oran verilmiş`
+                    : 'Belge bulunamadı: hiçbir kalemde oran yok'}
                 </output>
               )}
             </Alan>

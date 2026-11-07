@@ -263,10 +263,15 @@ export function SinifDetayi({ kod, aktif, onDurumDegisti, onGeri }: SinifDetayiP
                   />
                 </div>
 
-                <div className="ogretmen__tablo-kaydirma">
+                <div
+                  className="ogretmen__tablo-kaydirma"
+                  role="region"
+                  aria-label={`${unite.sehirAdi} · ${unite.uniteAdi} ders tablosu (yatay kaydırılabilir)`}
+                  tabIndex={0}
+                >
                   <table className="ogretmen__tablo">
                     <caption className="sr-only">
-                      {unite.sehirAdi} · {unite.uniteAdi} — ders tamamlama sayıları ve tahtada açma
+                      {unite.sehirAdi} · {unite.uniteAdi}: ders tamamlama sayıları ve tahtada açma
                     </caption>
                     <thead>
                       <tr>

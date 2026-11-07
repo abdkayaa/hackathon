@@ -1,10 +1,16 @@
 /**
  * Profil: kâşifin özeti, seviye ilerlemesi, rozetler (sıradakiler ilerleme
- * çubuğuyla), ayarlar ve çarşı girişleri, yetişkinler için bağlantılar. Kişisel veri yok: ad/hesap tutulmaz, her şey cihazda.
+ * çubuğuyla), kısayollar, giriş seçenekleri ve Vakıf Çarşısı. Kişisel veri yok:
+ * ad/hesap tutulmaz, her şey cihazda.
  *
- * Öğretmen ve yönetim girişleri çocuğun ana gezinmesinde DEĞİL; burada,
- * ayrı etiketli bir <nav> içinde durur.
+ * Giriş seçenekleri ve Vakıf Çarşısı ayrı SEKMELER değil, bu sayfanın
+ * bölümleridir. `#/giris` ve `#/carsi` rotaları aynı sayfayı açar ve ilgili
+ * bölüme kaydırıp odağı bölüm başlığına taşır — böylece alt gezinme yalnızca
+ * çocuğun ana sekmelerini taşır (Bugün · Yol · Keşfet · Defter · Ayarlar).
+ *
+ * Yetişkin girişleri çocuğun ana gezinmesinde DEĞİL; giriş bölümünde durur.
  */
+import { useEffect } from 'react';
 import { useDurum, useSeviye } from '../../app/DurumSaglayici';
 import {
   Avatar,
@@ -12,11 +18,17 @@ import {
   IkonAyarlar,
   IkonCarsi,
   IkonElmas,
+  IkonGiris,
+  IkonPusula,
   IkonSagOk,
   IkonSinif,
   IkonTakvim,
 } from '../../app/Ikonlar';
 import { TEMA_ETIKETLERI } from '../../lib/erisilebilirlik';
+import { hedefDersSayisi, tercihleriOku, tercihVarMi } from '../../lib/tercihler';
+import { SINIF_ADLARI } from '../giris/BaslangicSorulari';
+import { GirisBolumu } from '../giris/GirisBolumu';
+import { CarsiBolumu } from '../carsi/CarsiBolumu';
 import { RozetGorseli, useKazanilanRozetler } from '../rozetler/Rozetler';
 import { rozetIlerlemesi } from '../rozetler/rozetMantigi';
 import './profil.css';
@@ -25,16 +37,37 @@ import './profil.css';
 const VITRIN_SAYISI = 6;
 const SIRADAKI_SAYISI = 3;
 
-const YETISKIN_GEZINME = [
-  { yol: 'ogretmen', etiket: 'Öğretmen paneli' },
-  { yol: 'panel', etiket: 'İçerik yönetimi' },
-] as const;
+/** Bu sayfaya doğrudan gelinen bölüm (rota ile belirlenir). */
+export type ProfilBolumu = 'carsi' | 'giris';
 
-export function ProfilSayfasi() {
+export function ProfilSayfasi({ bolum }: { bolum?: ProfilBolumu } = {}) {
   const { ilerleme, carsi } = useDurum();
   const seviye = useSeviye();
   const rozetler = useKazanilanRozetler();
   const dersSayisi = ilerleme.tamamlananDersler.length;
+
+  // `#/carsi` ve `#/giris` aynı sayfayı açar; ilgili bölüme kaydır ve odağı
+  // bölüm başlığına taşı (ekran okuyucu bölümün adını okur).
+  // Kabuk, rota değişiminde ana içeriğe odaklanır ve sayfayı başa alır; çocuk
+  // effect'ler önce çalıştığı için bu iş bir sonraki göreve bırakılır.
+  useEffect(() => {
+    if (!bolum) return;
+    const zaman = window.setTimeout(() => {
+      const hedef = document.getElementById(bolum);
+      if (!hedef) return;
+      // jsdom'da scrollIntoView yoktur.
+      if (typeof hedef.scrollIntoView === 'function') {
+        try {
+          hedef.scrollIntoView({ block: 'start' });
+        } catch {
+          /* test ortamı */
+        }
+      }
+      const baslik = hedef.querySelector<HTMLElement>('h2');
+      (baslik ?? hedef).focus();
+    }, 0);
+    return () => window.clearTimeout(zaman);
+  }, [bolum]);
 
   const kazanilanListe = rozetler.liste.filter((r) => rozetler.kazanilan.has(r.id));
   // Sıradakiler: kilitli rozetlerden bitmeye en yakın olanlar (oran, sonra kalan adım).
@@ -49,7 +82,18 @@ export function ProfilSayfasi() {
       ? Math.min(1, (seviye.sonrakiEsik - seviye.kalanDers) / seviye.sonrakiEsik)
       : 1;
 
+  const tercih = tercihleriOku();
+  const tercihOzeti = tercihVarMi()
+    ? [
+        tercih.sinif ? SINIF_ADLARI[tercih.sinif] : null,
+        tercih.gunlukHedef ? `Günde ${hedefDersSayisi(tercih.gunlukHedef)} ders` : 'Serbest tempo',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : 'Başlangıç sorularını yanıtla';
+
   const satirlar = [
+    { href: '#/baslangic', etiket: 'Tercihlerim', alt: tercihOzeti, Ikon: IkonPusula },
     {
       href: '#/ayarlar',
       etiket: 'Ayarlar',
@@ -57,6 +101,7 @@ export function ProfilSayfasi() {
       Ikon: IkonAyarlar,
     },
     { href: '#/carsi', etiket: 'Vakıf Çarşısı', alt: 'Elmaslarınla avatar ve süs al', Ikon: IkonCarsi },
+    { href: '#/giris', etiket: 'Giriş', alt: 'Yarışma, öğretmen ve yönetici girişi', Ikon: IkonGiris },
     { href: '#/seri', etiket: 'Seri takvimi', alt: 'Hangi günler keşfettin?', Ikon: IkonTakvim },
     {
       href: '#/sinif',
@@ -178,16 +223,9 @@ export function ProfilSayfasi() {
         ))}
       </ul>
 
-      <nav aria-label="Yetişkinler için" className="profil__yetiskin">
-        <h2 className="profil__yetiskin-baslik">Yetişkinler için</h2>
-        <ul>
-          {YETISKIN_GEZINME.map((oge) => (
-            <li key={oge.yol}>
-              <a href={`#/${oge.yol}`}>{oge.etiket}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <GirisBolumu />
+
+      <CarsiBolumu />
 
       <p className="profil__not">
         Kök Avı hesap açmaz ve kişisel veri toplamaz. İlerlemen yalnızca bu cihazda saklanır.

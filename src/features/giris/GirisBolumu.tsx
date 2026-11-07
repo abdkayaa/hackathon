@@ -1,7 +1,12 @@
 /**
- * Giriş: yetişkin ve yarışma girişlerinin dağıtım sayfası.
- * Öğrenci canlı yarışmaya PIN ile katılır; yarışma kurmak öğretmen panelinin
- * içindedir. Satır deseni Profil sayfasıyla aynıdır.
+ * Giriş bölümü: yetişkin ve yarışma girişlerinin dağıtımı.
+ *
+ * Profil sayfasının içinde yaşar (ayrı bir sekme sayfası DEĞİL). Öğrenci canlı
+ * yarışmaya PIN ile katılır; yarışma kurmak öğretmen panelinin içindedir.
+ * Satır deseni Profil listesiyle aynıdır.
+ *
+ * `#/giris` rotası doğrudan bu bölüme kaydırır; bu yüzden bölümün kimliği ve
+ * odaklanabilir başlığı vardır.
  */
 import { IkonCanli, IkonSagOk, IkonSinif, IkonYonetim } from '../../app/Ikonlar';
 import '../profil/profil.css';
@@ -27,13 +32,13 @@ const SATIRLAR = [
   },
 ] as const;
 
-export function GirisSayfasi() {
+export function GirisBolumu() {
   return (
-    <div className="profil">
-      <header>
-        <h1 className="profil__baslik">Giriş</h1>
-        <p className="profil__not">Yarışmaya katıl ya da öğretmen ve yönetici olarak giriş yap.</p>
-      </header>
+    <section id="giris" className="profil__bolum-kabi" aria-labelledby="profil-giris-baslik">
+      <h2 id="profil-giris-baslik" className="profil__bolum" tabIndex={-1}>
+        Giriş
+      </h2>
+      <p className="profil__not">Yarışmaya katıl ya da öğretmen ve yönetici olarak giriş yap.</p>
 
       <nav aria-label="Giriş seçenekleri">
         <ul className="profil__liste">
@@ -53,6 +58,6 @@ export function GirisSayfasi() {
           ))}
         </ul>
       </nav>
-    </div>
+    </section>
   );
 }

@@ -21,7 +21,7 @@ const SAYFALAR = [
   {
     baslik: 'Her gün kısa bir ders',
     metin:
-      'Her ders 5 adım: Merak, Bağlam, Perspektif, Egzersiz ve Yansıma. Yanlış yapmaktan korkma — ceza yok, sadece ipucu var!',
+      'Her ders 5 adım: Merak, Bağlam, Perspektif, Egzersiz ve Yansıma. Yanlış yapmaktan korkma; ceza yok, sadece ipucu var!',
   },
   {
     baslik: 'Elmas, seri ve rozet',

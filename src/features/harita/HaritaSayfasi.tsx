@@ -24,7 +24,9 @@ import type { FeatureCollection } from 'geojson';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Eser } from '@shared/types';
 import { api, type FiltreSecenekleri } from '@/lib/api';
+import { kategoriBul, kategoriSayilari, type Kategori } from '../../lib/kategori';
 import { useDurum } from '../../app/DurumSaglayici';
+import { IkonTik } from '../../app/Ikonlar';
 import { arsivListesi, ilceAdi, IL_ADLARI, type ArsivEseri } from '../arsiv/arsivVeri';
 import { kucukKapak } from '../ders/EserGalerisi';
 import {
@@ -52,6 +54,7 @@ export function HaritaSayfasi() {
   const [secenekler, setSecenekler] = useState<FiltreSecenekleri>(BOS_FILTRELER);
   const [secilenSehir, setSecilenSehir] = useState('');
   const [secilenTur, setSecilenTur] = useState('');
+  const [secilenKategori, setSecilenKategori] = useState<Kategori | ''>('');
   const [eserler, setEserler] = useState<Eser[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState<string | null>(null);
@@ -140,7 +143,31 @@ export function HaritaSayfasi() {
     };
   }, [secilenSehir, secilenTur]);
 
-  const filtreVar = secilenSehir !== '' || secilenTur !== '';
+  const filtreVar = secilenSehir !== '' || secilenTur !== '' || secilenKategori !== '';
+
+  /**
+   * Kategori rozetleri: sunucudan gelen ham tür sayıları kategoriye toplanır.
+   * Filtre seçenekleri yüklenemezse eldeki eser listesinden sayılır; böylece
+   * kategori seçimi bozuk/eksik filtre cevabında da kullanılabilir.
+   */
+  const kategoriSecenekleri = useMemo(() => {
+    const kaynak = secenekler.turler.length
+      ? secenekler.turler
+      : eserler.map((eser) => ({ tur: eser.tur, sayi: 1 }));
+    return kategoriSayilari(kaynak);
+  }, [secenekler.turler, eserler]);
+
+  /**
+   * Kategori süzgeci TAMAMEN istemcide uygulanır: seçim değişince sunucuya
+   * yeni istek gitmez. Şehir ve ham tür süzgeçleriyle birlikte çalışır.
+   */
+  const filtreliEserler = useMemo(
+    () =>
+      secilenKategori === ''
+        ? eserler
+        : eserler.filter((eser) => kategoriBul(eser.tur) === secilenKategori),
+    [eserler, secilenKategori],
+  );
 
   const secilenSehirAdi = useMemo(() => {
     if (secilenSehir === '') return '';
@@ -152,12 +179,14 @@ export function HaritaSayfasi() {
     if (hata) return 'Eser listesi yüklenemedi.';
     if (yukleniyor) return 'Eserler yükleniyor…';
 
-    const secimler = [secilenSehirAdi, secilenTur].filter((secim) => secim !== '');
-    if (secimler.length === 0) return `Tüm eserler: ${eserler.length} eser listelendi.`;
-    return `${secimler.join(', ')}: ${eserler.length} eser bulundu.`;
-  }, [hata, yukleniyor, secilenSehirAdi, secilenTur, eserler.length]);
+    const secimler = [secilenSehirAdi, secilenKategori, secilenTur].filter((secim) => secim !== '');
+    // Kategori adı ham tür adıyla aynı olabilir ("Cami"); aynı söz tekrarlanmasın.
+    const tekilSecimler = [...new Set(secimler)];
+    if (tekilSecimler.length === 0) return `Tüm eserler: ${filtreliEserler.length} eser listelendi.`;
+    return `${tekilSecimler.join(', ')}: ${filtreliEserler.length} eser bulundu.`;
+  }, [hata, yukleniyor, secilenSehirAdi, secilenKategori, secilenTur, filtreliEserler.length]);
 
-  const konumlular = useMemo(() => eserler.filter((e) => e.koordinat !== null), [eserler]);
+  const konumlular = useMemo(() => filtreliEserler.filter((e) => e.koordinat !== null), [filtreliEserler]);
 
   /** Haritaya gidecek eserler: fotoğraf, ders ve ilerleme bilgisiyle. */
   const haritaEserleri = useMemo<HaritaEseri[]>(
@@ -196,11 +225,11 @@ export function HaritaSayfasi() {
       }
     };
     for (const a of arsiv) ekle(a.il, ilceAdi(a.ilce), 'toplam');
-    for (const e of eserler) ekle(e.sehirId, ilceAdi(e.ilce), 'ders');
+    for (const e of filtreliEserler) ekle(e.sehirId, ilceAdi(e.ilce), 'ders');
     // Arşiv yüklenemezse toplam en az ders sayısı kadar olsun
     for (const v of [...il.values(), ...ilce.values()]) v.toplam = Math.max(v.toplam, v.ders);
     return { ilSayilari: il, ilceSayilari: ilce };
-  }, [arsiv, eserler]);
+  }, [arsiv, filtreliEserler]);
 
   // Eser listesi gelmese de (çevrimdışı) gömülü sınırlarla harita açılır.
   const haritaVar = konumlular.length > 0 || ilSayilari.size > 0;
@@ -262,15 +291,16 @@ export function HaritaSayfasi() {
           Filtreler
         </h2>
         <SuzgecPaneli
-          etkinSayisi={[secilenSehir, secilenTur].filter(Boolean).length}
+          etkinSayisi={[secilenSehir, secilenTur, secilenKategori].filter(Boolean).length}
           onTemizle={() => {
             setSecilenSehir('');
             setSecilenTur('');
+            setSecilenKategori('');
           }}
         >
         <p className="harita-filtreler__aciklama metin-soluk">
           Yalnızca eseri olan şehir ve türler listelenir; parantez içindeki sayı o seçenekteki
-          eser sayısıdır.
+          eser sayısıdır. Süzgeçler birlikte çalışır.
         </p>
 
         <div className="harita-filtreler__izgara">
@@ -313,6 +343,47 @@ export function HaritaSayfasi() {
           </div>
 
         </div>
+
+        {/*
+          Kategori (çocuk diliyle "Ne arıyorsun?"): ham tür metinleri
+          (ör. "Cami ve külliye (cami, medrese, şadırvan...)") 11 sabit
+          kategoriye indirgenir. Süzgeç TAMAMEN istemcide çalışır; seçim
+          değişince yeni istek gitmez. Seçim sayısı Süz düğmesinde ve canlı
+          bölgede metinle de söylenir (renk tek başına anlam taşımaz).
+        */}
+        {kategoriSecenekleri.length > 0 ? (
+          <div className="harita-filtre__kategori">
+            <p className="harita-filtre__grup-basligi" id="harita-kategori-basligi">
+              Ne arıyorsun?
+            </p>
+            <div
+              className="harita-filtre__cipler"
+              role="group"
+              aria-labelledby="harita-kategori-basligi"
+            >
+              {kategoriSecenekleri.map(({ kategori, sayi }) => {
+                const secili = secilenKategori === kategori;
+                return (
+                  <button
+                    key={kategori}
+                    type="button"
+                    className="harita-filtre__cip"
+                    aria-pressed={secili}
+                    onClick={() => setSecilenKategori(secili ? '' : kategori)}
+                  >
+                    {secili ? <IkonTik boyut={16} /> : null}
+                    {kategori}
+                    {' '}
+                    <span className="harita-filtre__cip-sayi">
+                      {sayi}
+                      <span className="sr-only"> eser</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
         </SuzgecPaneli>
 
         {/*
@@ -370,12 +441,12 @@ export function HaritaSayfasi() {
         <h2 id="harita-liste-basligi" className="bolum-basligi">
           Eserler
           <span className="metin-soluk" style={{ fontWeight: 400 }}>
-            {eserler.length} kayıt
+            {filtreliEserler.length} kayıt
           </span>
         </h2>
 
         <ul className="harita-listesi">
-          {eserler.map((eser) => (
+          {filtreliEserler.map((eser) => (
             <EserSatiri
               key={eser.id}
               eser={eser}
@@ -384,12 +455,12 @@ export function HaritaSayfasi() {
           ))}
         </ul>
 
-        {!yukleniyor && !hata && eserler.length === 0 ? (
+        {!yukleniyor && !hata && filtreliEserler.length === 0 ? (
           <div className="bildirim bildirim--bilgi">
             {filtreVar ? (
               <>
-                <strong>Bu filtreyle eser bulunamadı.</strong> Farklı bir şehir veya eser türü
-                seçin ya da filtreleri temizleyin.
+                <strong>Bu süzgeçle eser bulunamadı.</strong> Farklı bir şehir, eser türü veya
+                "Ne arıyorsun?" seçin; ya da süzgeçleri temizleyin.
               </>
             ) : (
               <>

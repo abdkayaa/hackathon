@@ -1,5 +1,5 @@
 /* Uygulama kabuğu düzeni: üst çubuk (marka, seri, elmas, profil) ve
-   4 sekmeli gezinme (mobilde altta sabit, geniş ekranda üstte). */
+   5 sekmeli gezinme (mobilde altta sabit, geniş ekranda üstte). */
 
 body {
   display: flex;
@@ -76,8 +76,24 @@ body {
   color: var(--vurgu-koyu);
 }
 
+/* Profil düğmesi: avatar tek başına tıklanabilir gibi durmuyordu; çerçeve ve
+   sağ ok ile "düğme" olduğu açıkça görünür (dokunma hedefi 44px korunur). */
 .gosterge--profil {
-  padding: 0 4px;
+  gap: 2px;
+  padding: 3px 8px 3px 3px;
+  border: 2px solid var(--cizgi);
+  background: var(--zemin-kart);
+  border-radius: var(--kose-tam);
+}
+
+.gosterge--profil:hover,
+.gosterge--profil[aria-current='page'] {
+  border-color: var(--vurgu);
+  background: var(--zemin-kart);
+}
+
+.gosterge__ok {
+  color: var(--metin-ikincil);
 }
 
 .gosterge__birim {

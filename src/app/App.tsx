@@ -17,7 +17,6 @@ import { HaritaSayfasi } from '../features/harita/HaritaSayfasi';
 import { ArsivSayfasi } from '../features/arsiv/ArsivSayfasi';
 import { ArsivEserSayfasi } from '../features/arsiv/ArsivEserSayfasi';
 import { DersSayfasi } from '../features/ders/DersSayfasi';
-import { CarsiSayfasi } from '../features/carsi/CarsiSayfasi';
 import { KorumaliPanel } from '../features/panel/KorumaliPanel';
 import { OgretmenPaneli, SinifKoduGirisi, SinifRontgenSayfasi } from '../features/ogretmen';
 import { GununEseriSayfasi } from '../features/gunun-eseri/GununEseriSayfasi';
@@ -35,22 +34,32 @@ import { BugunSayfasi } from '../features/bugun/BugunSayfasi';
 import { KesfetSayfasi } from '../features/merkez/KesfetSayfasi';
 import { YasayanSayfasi } from '../features/merkez/YasayanSayfasi';
 import { ProfilSayfasi } from '../features/profil/ProfilSayfasi';
-import { Avatar, IkonAlev, IkonDefter, IkonElmas, IkonEv, IkonGiris, IkonPusula, IkonYol } from './Ikonlar';
-import { GirisSayfasi } from '../features/giris/GirisSayfasi';
+import {
+  Avatar,
+  IkonAlev,
+  IkonAyarlar,
+  IkonDefter,
+  IkonElmas,
+  IkonEv,
+  IkonPusula,
+  IkonSagOk,
+  IkonYol,
+} from './Ikonlar';
+import { BaslangicSorulari } from '../features/giris/BaslangicSorulari';
 import './app.css';
 
 /**
- * Ana gezinme: 5 sekme (Bugün · Yol · Keşfet · Defter · Giriş). Mobilde
- * ekranın altında sabit sekme çubuğu, geniş ekranda üstte. Profil üst çubukta.
- * Öğretmen ve yönetim sayfalarına doğrudan bağlantı yok; "Giriş" sekmesi bir
- * dağıtım sayfasıdır (öğretmen girişi, yönetim paneli, canlı yarışma).
+ * Ana gezinme: 5 sekme (Bugün · Yol · Keşfet · Defter · Ayarlar). Mobilde
+ * ekranın altında sabit sekme çubuğu, geniş ekranda üstte. Profil üst çubukta
+ * (avatar). Giriş seçenekleri, öğretmen/yönetim panelleri ve Vakıf Çarşısı çocuğun
+ * ana gezinmesinde DEĞİL; Profil sayfasının bölümleridir (`#/giris`, `#/carsi`).
  */
 const GEZINME = [
   { yol: 'bugun', etiket: 'Bugün', ad: 'bugun', Ikon: IkonEv },
   { yol: 'yol', etiket: 'Yol', ad: 'yol', Ikon: IkonYol },
   { yol: 'kesfet', etiket: 'Keşfet', ad: 'kesfet', Ikon: IkonPusula },
   { yol: 'defter', etiket: 'Defter', ad: 'defter', Ikon: IkonDefter },
-  { yol: 'giris', etiket: 'Giriş', ad: 'giris', Ikon: IkonGiris },
+  { yol: 'ayarlar', etiket: 'Ayarlar', ad: 'ayarlar', Ikon: IkonAyarlar },
 ] as const;
 
 /** Alt sayfanın gezinmede hangi sekmeyi seçili gösterdiği. */
@@ -69,14 +78,17 @@ const UST_SEKME: Partial<Record<string, string>> = {
   sinif: 'bugun',
   seri: 'defter',
   sertifika: 'defter',
-  ayarlar: 'profil',
+  baslangic: 'bugun',
+  // Profil sayfasına ait sayfalar: ana gezinmede sekme yoktur; bu rotalarda
+  // üst çubuktaki avatar bağlantısı `aria-current` taşır.
   carsi: 'profil',
-  ogretmen: 'giris',
-  'canli-kur': 'giris',
-  'canli-yonet': 'giris',
-  'sinif-rontgen': 'giris',
-  panel: 'giris',
-  'panel-eser': 'giris',
+  giris: 'profil',
+  ogretmen: 'profil',
+  'canli-kur': 'profil',
+  'canli-yonet': 'profil',
+  'sinif-rontgen': 'profil',
+  panel: 'profil',
+  'panel-eser': 'profil',
 };
 
 /**
@@ -138,6 +150,7 @@ function Kabuk() {
       arsiv: 'Meraklısına Arşivi',
       'arsiv-eser': 'Arşiv',
       ayarlar: 'Ayarlar',
+      baslangic: 'Seni tanıyalım',
       carsi: 'Vakıf Çarşısı',
       sinif: 'Sınıf',
       'gunun-eseri': 'Günün Eseri',
@@ -204,7 +217,7 @@ function Kabuk() {
                 <span className="sr-only">Keşif serisi:</span>
                 <ArtanSayi deger={ilerleme.seri.gunSayisi} anahtar="seri" />
                 <span className="gosterge__birim"> gün</span>
-                <span className="sr-only"> — takvimi aç</span>
+                <span className="sr-only"> (takvimi aç)</span>
               </a>
               <a
                 className="gosterge gosterge--elmas"
@@ -215,15 +228,17 @@ function Kabuk() {
                 <IkonElmas />
                 <span className="sr-only">Elmas:</span>
                 <ArtanSayi deger={ilerleme.elmas} anahtar="elmas" />
-                <span className="sr-only"> — Vakıf Çarşısı'na git</span>
+                <span className="sr-only"> (Vakıf Çarşısı'na git)</span>
               </a>
               <a
                 className="gosterge gosterge--profil"
                 href="#/profil"
-                aria-current={rota.ad === 'profil' ? 'page' : undefined}
+                title="Profil"
+                aria-current={rota.ad === 'profil' || rota.ad === 'carsi' || rota.ad === 'giris' ? 'page' : undefined}
               >
                 <Avatar id={carsi.avatar} boyut={34} />
                 <span className="sr-only">Profil (seviye: {seviye.ad})</span>
+                <IkonSagOk boyut={16} className="gosterge__ok" />
               </a>
             </div>
           </div>
@@ -253,12 +268,12 @@ function Kabuk() {
           <div className="bildirim bildirim--uyari" role="status">
             {hata
               ? `İçerik sunucusuna ulaşılamadı (${hata}). Çevrimdışı önbellekteki içerik gösteriliyor.`
-              : 'Çevrimdışısın — önbellekteki derslerle devam edebilirsin.'}
+              : 'Çevrimdışısın; önbellekteki derslerle devam edebilirsin.'}
             {cevrimdisi && (
               <button
                 type="button"
                 className="dugme dugme--ikincil"
-                style={{ marginLeft: 'var(--b-3)', minHeight: 32, padding: '2px 12px' }}
+                style={{ marginLeft: 'var(--b-3)', minHeight: 44, padding: '0 12px' }}
                 onClick={() => void window.location.reload()}
               >
                 Yeniden dene
@@ -277,14 +292,17 @@ function Kabuk() {
         {rota.ad === 'bugun' && <BugunSayfasi />}
         {rota.ad === 'kesfet' && <KesfetSayfasi />}
         {rota.ad === 'yasayan' && <YasayanSayfasi />}
-        {rota.ad === 'profil' && <ProfilSayfasi />}
+        {/* Profil, Vakıf Çarşısı ve Giriş aynı sayfanın bölümleridir; rota
+            yalnızca hangi bölüme kaydırılacağını belirler. */}
+        {(rota.ad === 'profil' || rota.ad === 'carsi' || rota.ad === 'giris') && (
+          <ProfilSayfasi bolum={rota.ad === 'carsi' ? 'carsi' : rota.ad === 'giris' ? 'giris' : undefined} />
+        )}
         {rota.ad === 'yol' && <YolSayfasi />}
         {rota.ad === 'defter' && <DefterSayfasi />}
         {rota.ad === 'harita' && <HaritaSayfasi />}
         {rota.ad === 'arsiv' && <ArsivSayfasi />}
         {rota.ad === 'arsiv-eser' && <ArsivEserSayfasi arsivId={rota.arsivId} />}
         {rota.ad === 'ayarlar' && <AyarlarSayfasi />}
-        {rota.ad === 'carsi' && <CarsiSayfasi />}
         {rota.ad === 'sinif' && <CocukSinifSayfasi />}
         {rota.ad === 'gunun-eseri' && <GununEseriSayfasi />}
         {rota.ad === 'hayrat-akar' && <HayratAkarSayfasi />}
@@ -293,7 +311,7 @@ function Kabuk() {
         {rota.ad === 'seri' && <SeriSayfasi />}
         {rota.ad === 'rota' && <RotaSayfasi />}
         {rota.ad === 'sertifika' && <SertifikaSayfasi sehirId={rota.sehirId} />}
-        {rota.ad === 'giris' && <GirisSayfasi />}
+        {rota.ad === 'baslangic' && <BaslangicSorulari />}
         {rota.ad === 'canli' && <CanliGirisSayfasi />}
         {rota.ad === 'canli-kur' && <CanliKurSayfasi />}
         {rota.ad === 'canli-yonet' && <CanliYonetSayfasi pin={rota.pin} />}

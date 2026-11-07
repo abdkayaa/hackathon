@@ -1,7 +1,7 @@
 # TODOLIST — Kök Avı: ne yapıldı, ne kaldı
 
 > **Takımın ortak ilerleme listesi.** İnsan ya da AI ajanı fark etmez: işe başlamadan önce bunu oku.
-> Son güncelleme: 27 Ekim 2026 · Final: 7–8 Kasım 2026
+> Son güncelleme: 7 Kasım 2026 · Final: 7–8 Kasım 2026
 > Son çalışma raporu: [docs/CALISMA-RAPORU-2026-10-18.md](docs/CALISMA-RAPORU-2026-10-18.md) (18 Ekim'de yapılan her şey).
 >
 > **Kural:** Bir işi bitiren, kutusunu `[x]` yapar ve aynı commit'te bu dosyayı günceller.
@@ -129,6 +129,14 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **Son doğrulama (6 Kasım):** **69 test dosyası / 702 test yeşil**, typecheck + build temiz (`npm run dogrula`); Vercel production deploy **Ready**.
 - [x] **Canlı yarışma "Oyun bulunamadı" düzeltmesi (6 Kasım).** Kök neden: yayında odalar her sunucu örneğinin belleğindeydi (ortak depo env'i etkin değildi); canlı ölçümde 60 yoklamanın **43'ü `ODA_YOK`** döndü. Düzeltme: `server/canli/depo.ts` artık `UPSTASH_REDIS_REST_*` **ve** `KV_REST_API_*` ad çiftlerini tanıyor; `/api/saglik` `depo: "redis" | "bellek"` alanı döndürüyor ve yayında `bellek` görünürse sorun görünür oluyor. İstemci geçici 404'ü kısa aralıkla 6 kez yeniden deniyor (`canliApi.ts`), yoklama eşiği 12'ye çıktı. Ayrıca soru fotoğrafı kırpılmıyor (`object-fit: contain` + orana uyan kutu), masaüstünde içerik 960px / tahta ekranı 1200px / öğrenci soru ekranı 760px. Test: `tests/canli-depo.test.ts` (4) + genişleyen `tests/canli-arayuz.test.tsx`.
   - ✅ **Yayın doğrulandı (6 Kasım, CLI deploy):** Vercel'de Upstash Redis bağlandı (free plan; env adları `KV_REST_API_*` — `depo.ts` aliası sayesinde tanındı, alias olmasa yine belleğe düşerdi). `/api/saglik` → `"depo":"redis"`; oda kur → katıl → başla → cevap sonrası **80 yoklama isteğinde 0 × `ODA_YOK`** (önce 60'ta 43).
+
+## 7 Kasım — gezinme/IA, kategori, UI turu (final akşamı)
+
+- [x] **Gezinme/IA turu (Batu geri bildirimi).** Alt menüdeki **Giriş** sekmesi kaldırıldı, yerine **Ayarlar** (`#/ayarlar`) geldi (6 Kasım'daki "Giriş sekmesi" kararı bu turla geri alındı). **Vakıf Çarşısı** ve **Giriş seçenekleri** artık ayrı sayfa değil, Profil sayfasının bölümleri: `#/carsi` → Profil'de çarşı bölümüne kaydırır, `#/giris` → giriş bölümüne; ikisi de odağı bölüm başlığına taşır. Üst çubuktaki avatar çerçeve + sağ okla buton gibi görünür. Dosyalar: `src/app/App.tsx`, `src/app/app.css`, `src/features/profil/ProfilSayfasi.tsx`, `src/features/carsi/CarsiBolumu.tsx` (eski `CarsiSayfasi`), `src/features/giris/GirisBolumu.tsx` (eski `GirisSayfasi`). Test: `tests/kabuk.test.tsx`, `tests/giris.test.tsx`, `tests/kesfet-profil.test.tsx`, `tests/veli-kapisi.test.tsx`.
+- [x] **Kategori mantığı.** `src/lib/kategori.ts`: 11 kategori (Cami, Medrese, Han/Kervansaray, Hamam, Türbe, Çeşme, Köprü, Kilise, Külliye, Mescit, Diğer) + `kategoriBul(hamTur)`. Haritada "Ne arıyorsun?" çipleri (şehir ve ham tür süzgeçleriyle birlikte, "Temizle" hepsini sıfırlar); Defter'in Pullar sekmesinde kategori başlıkları + öğrenilen/toplam sayacı. Tamamen istemci — `server/**`, `shared/**`, `data/**` değişmedi, seed GEREKMEZ. Test: `tests/kategori.test.tsx` (16).
+- [x] **Genel UI/UX düzeltme turu.** 7 başlıklı statik denetim; 9 gerçek bulgu düzeltildi (tanımsız `--r-3` jetonu, 320px ızgara taşması, klavyeyle kaydırılamayan sınıf tablosu, 30→44px harita işareti, 32→44px rozet bağlantısı, `uppercase` mühür, 31 görünür em-dash, eksik h1, bayat yorum). Yeni regresyon testi `tests/ui-tutarlilik.test.ts` (9). Rapor: `docs/UI-TURU-2026-11-07.md`.
+- [x] **Son doğrulama (7 Kasım):** **78 test dosyası / 754 test yeşil**, `npm run dogrula` (typecheck + test + build) temiz.
+- Not: `TODO-2026-11-07.md` P0/P1/P2 maddelerinin tamamı kapandı; yalnız dış bağımlılık/yol haritası kalemleri (telefonda mühür provası, PDF'lerden resmî içerik, arşiv koordinatları, Hatay teyidi, V1+V2 içerik varyantı kararı) açık.
 
 ---
 

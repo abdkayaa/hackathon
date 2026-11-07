@@ -1,0 +1,113 @@
+/* Başlangıç soruları: tek sütun, büyük dokunma hedefleri, token renkleri. */
+.baslangic {
+  display: grid;
+  gap: var(--b-4);
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.baslangic__ilerleme {
+  margin: 0;
+  font-size: var(--yazi-sm);
+  font-weight: 700;
+  color: var(--metin-ikincil);
+}
+
+.baslangic__cubuk {
+  height: 10px;
+  overflow: hidden;
+  background: var(--zemin-vurgu);
+  border-radius: var(--kose-tam);
+}
+
+.baslangic__cubuk > span {
+  display: block;
+  height: 100%;
+  background: var(--vurgu);
+  border-radius: inherit;
+  transition: width var(--gecis-hizli);
+}
+
+.baslangic__baslik {
+  margin: 0;
+  font-size: var(--yazi-xl);
+  line-height: 1.25;
+}
+
+.baslangic__baslik:focus {
+  outline: none;
+}
+
+.baslangic__baslik:focus-visible {
+  outline: 3px solid var(--odak);
+  outline-offset: 4px;
+}
+
+.baslangic__aciklama,
+.baslangic__not {
+  margin: 0;
+  color: var(--metin-ikincil);
+}
+
+.baslangic__not {
+  font-size: var(--yazi-sm);
+}
+
+.baslangic__secenekler {
+  display: grid;
+  gap: var(--b-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.baslangic__secenek-metin {
+  flex: 1;
+}
+
+.baslangic__tik {
+  flex: none;
+  color: var(--vurgu-koyu);
+}
+
+.baslangic__gezinme {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--b-3);
+  justify-content: flex-end;
+}
+
+.baslangic__gezinme .dugme {
+  min-height: 44px;
+}
+
+.baslangic__ozet {
+  display: grid;
+  gap: var(--b-3);
+  margin: 0;
+  padding: var(--b-4);
+  background: var(--zemin-kart);
+  border: 2px solid var(--cizgi);
+  border-radius: var(--kose-md);
+}
+
+.baslangic__ozet dt {
+  font-size: var(--yazi-sm);
+  color: var(--metin-ikincil);
+}
+
+.baslangic__ozet dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.baslangic__eylemler {
+  display: grid;
+  gap: var(--b-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .baslangic__cubuk > span {
+    transition: none;
+  }
+}

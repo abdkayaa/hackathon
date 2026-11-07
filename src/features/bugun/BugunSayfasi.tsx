@@ -31,6 +31,7 @@ import { gorunumOku, gorunumYaz } from '../yol/yolGorunumu';
 import { kisaAd } from '../yol/kisaAd';
 import { Foto, Kutu } from './Mozaik';
 import { siradakiDers } from './siradaki';
+import { hedefDersSayisi, tercihleriOku, tercihVarMi } from '../../lib/tercihler';
 
 const GUNLUK_SOZLER = [
   'Bugün bir eser keşfedelim mi?',
@@ -61,6 +62,9 @@ export function BugunSayfasi() {
   const tamamlanan = ilerleme.tamamlananDersler.length;
   const siradaki = siradakiDers(yol, gorunum);
   const hafta = haftaGunleri(seri.bugun);
+
+  const tercihYok = !tercihVarMi();
+  const gunlukHedef = tercihleriOku().gunlukHedef;
 
   let sira = 0;
 
@@ -127,6 +131,19 @@ export function BugunSayfasi() {
             </span>
           </Kutu>
         ) : null}
+
+        {tercihYok && (
+          <Kutu href="#/baslangic" sira={sira++} sinif="mozaik__oge--buyuk mozaik__oge--duz">
+            <span className="mozaik__icerik">
+              <span className="mozaik__ust">4 kısa soru · 1 dakika</span>
+              <span className="mozaik__eser">Seni tanıyalım</span>
+              <span className="mozaik__eylem">
+                Cevapla
+                <IkonOk boyut={18} />
+              </span>
+            </span>
+          </Kutu>
+        )}
 
         <Kutu href="#/seri" sira={sira++} sinif="mozaik__oge--seri">
           <span className="mozaik__sayi">
@@ -203,6 +220,7 @@ export function BugunSayfasi() {
         <p className="bugun__ozet">
           {tamamlanan}/{toplamDers} ders · {seviye.ad}
           {seviye.kalanDers !== null ? ` · ${seviye.kalanDers} ders sonra bir üst seviye` : ''}
+          {gunlukHedef ? ` · Günlük hedefin: ${hedefDersSayisi(gunlukHedef)} ders` : ''}
         </p>
       )}
     </div>
