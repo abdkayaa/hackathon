@@ -79,6 +79,97 @@ var init_db = __esm({
   }
 });
 
+// server/repo/arsiv.ts
+function donustur(s) {
+  const surum = new Date(s.updated_at).getTime().toString(36);
+  const fotoUrl = s.foto_var ? `/api/arsiv/foto/${encodeURIComponent(s.id)}?v=${surum}` : s.foto_url;
+  return {
+    id: s.id,
+    ad: s.ad,
+    il: s.il,
+    ilAd: s.il_ad,
+    ilce: s.ilce,
+    tur: s.tur,
+    kaynak: s.kaynak,
+    foto: !!fotoUrl,
+    fotoUrl,
+    ...s.ders ? { ders: s.ders } : {},
+    ek: true,
+    paragrafSayisi: Number(s.paragraf_sayisi),
+    guncellendi: new Date(s.updated_at).toISOString()
+  };
+}
+async function arsivEkleriListele() {
+  const satirlar = await sorgu(`${LISTE_SQL} ORDER BY updated_at DESC, id`);
+  return satirlar.map(donustur);
+}
+async function arsivEkiVarMi(id) {
+  return !!await tekSorgu(`SELECT 1 FROM archive_item WHERE id = $1`, [id]);
+}
+async function arsivMetniGetir(id) {
+  const s = await tekSorgu(`SELECT paragraflar FROM archive_item WHERE id = $1`, [id]);
+  if (!s) return null;
+  const p = typeof s.paragraflar === "string" ? JSON.parse(s.paragraflar) : s.paragraflar;
+  return Array.isArray(p) ? p.filter((x) => typeof x === "string") : [];
+}
+async function arsivFotoGetir(id) {
+  const s = await tekSorgu(`SELECT foto_veri FROM archive_item WHERE id = $1`, [id]);
+  const m = s?.foto_veri?.match(/^data:(image\/(?:webp|jpeg|png));base64,(.+)$/);
+  if (!m) return null;
+  return { tur: m[1], veri: Buffer.from(m[2], "base64") };
+}
+async function arsivEkiKaydet(g) {
+  const vardi = await arsivEkiVarMi(g.id);
+  const fotoDokun = g.fotoVeri !== void 0;
+  await sorgu(
+    `INSERT INTO archive_item (id, ad, il, il_ad, ilce, tur, kaynak, paragraflar, foto_url, foto_veri, ders, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11, now())
+     ON CONFLICT (id) DO UPDATE SET
+       ad = EXCLUDED.ad, il = EXCLUDED.il, il_ad = EXCLUDED.il_ad, ilce = EXCLUDED.ilce,
+       tur = EXCLUDED.tur, kaynak = EXCLUDED.kaynak, paragraflar = EXCLUDED.paragraflar,
+       foto_url = COALESCE(EXCLUDED.foto_url, archive_item.foto_url),
+       foto_veri = CASE WHEN $12 THEN EXCLUDED.foto_veri ELSE archive_item.foto_veri END,
+       ders = EXCLUDED.ders, updated_at = now()`,
+    [
+      g.id,
+      g.ad,
+      g.il,
+      g.ilAd,
+      g.ilce,
+      g.tur,
+      g.kaynak,
+      JSON.stringify(g.paragraflar),
+      g.fotoUrl,
+      g.fotoVeri ?? null,
+      g.ders,
+      fotoDokun
+    ]
+  );
+  return vardi ? "guncellendi" : "eklendi";
+}
+async function arsivFotoKaydet(id, veri) {
+  const sonuc = await sorgu(
+    `UPDATE archive_item SET foto_veri = $2, foto_url = CASE WHEN $2::text IS NULL THEN NULL ELSE foto_url END,
+            updated_at = now()
+      WHERE id = $1 RETURNING id`,
+    [id, veri]
+  );
+  return sonuc.length > 0;
+}
+async function arsivEkiSil(id) {
+  const sonuc = await sorgu(`DELETE FROM archive_item WHERE id = $1 RETURNING id`, [id]);
+  return sonuc.length > 0;
+}
+var LISTE_SQL;
+var init_arsiv = __esm({
+  "server/repo/arsiv.ts"() {
+    init_db();
+    LISTE_SQL = `SELECT id, ad, il, il_ad, ilce, tur, kaynak, foto_url, (foto_veri IS NOT NULL) AS foto_var,
+         ders, jsonb_array_length(paragraflar)::int AS paragraf_sayisi, updated_at
+    FROM archive_item`;
+  }
+});
+
 // server/repo/eser.ts
 function fotografDonustur(s) {
   return {
@@ -737,7 +828,7 @@ var init_kulliyeler = __esm({
 });
 
 // server/repo/sinif.ts
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 function kodUret() {
   const parca = (uzunluk) => Array.from({ length: uzunluk }, () => ALFABE[randomInt(0, ALFABE.length)]).join("");
   return `${parca(3)}-${parca(4)}`;
@@ -801,7 +892,7 @@ async function sinifDurumDegistir(kod, aktif2) {
   const sonuc = await db2.query(`UPDATE class_code SET aktif = $2 WHERE kod = $1`, [normal, aktif2]);
   return (sonuc.affectedRows ?? 0) > 0;
 }
-async function tamamlamaKaydet(kod, dersId) {
+async function tamamlamaKaydet(kod, dersId, ogrenciId) {
   const sinif = await sinifGetir(kod);
   if (!sinif || !sinif.aktif) return false;
   const ders = await tekSorgu(`SELECT 1 FROM lesson WHERE id = $1`, [dersId.slice(0, 120)]);
@@ -814,7 +905,109 @@ async function tamamlamaKaydet(kod, dersId) {
      DO UPDATE SET sayi = class_progress.sayi + 1, updated_at = NOW()`,
     [sinif.kod, dersId.slice(0, 120)]
   );
+  if (ogrenciId) {
+    const kayitli = await tekSorgu(`SELECT 1 FROM class_student WHERE kod = $1 AND ogrenci_id = $2`, [
+      sinif.kod,
+      ogrenciId.slice(0, 64)
+    ]);
+    if (kayitli) {
+      await db2.query(
+        `INSERT INTO class_student_progress (kod, ogrenci_id, ders_id, sayi)
+         VALUES ($1, $2, $3, 1)
+         ON CONFLICT (kod, ogrenci_id, ders_id)
+         DO UPDATE SET sayi = class_student_progress.sayi + 1, son_at = NOW()`,
+        [sinif.kod, ogrenciId.slice(0, 64), dersId.slice(0, 120)]
+      );
+    }
+  }
   return true;
+}
+function takmaAdTemizle(ham) {
+  if (typeof ham !== "string") return null;
+  const ad = ham.normalize("NFC").replace(/\s+/g, " ").trim();
+  if (ad.length < 2 || ad.length > 20) return null;
+  if (!/^[\p{L}\p{N} ._-]+$/u.test(ad)) return null;
+  return ad;
+}
+function ogrenciKimligiUret() {
+  return randomUUID();
+}
+async function ogrenciEkle(kod, ogrenciId, takmaAd) {
+  const sinif = await sinifGetir(kod);
+  if (!sinif || !sinif.aktif) return false;
+  const db2 = await veritabaniAl();
+  await db2.query(
+    `INSERT INTO class_student (kod, ogrenci_id, takma_ad) VALUES ($1, $2, $3)
+     ON CONFLICT (kod, ogrenci_id) DO UPDATE SET takma_ad = EXCLUDED.takma_ad`,
+    [sinif.kod, ogrenciId.slice(0, 64), takmaAd.slice(0, 20)]
+  );
+  return true;
+}
+async function ogrenciSil(kod, ogrenciId) {
+  const normal = koduNormalle(kod);
+  if (!normal) return false;
+  const db2 = await veritabaniAl();
+  const sonuc = await db2.query(`DELETE FROM class_student WHERE kod = $1 AND ogrenci_id = $2`, [
+    normal,
+    ogrenciId.slice(0, 64)
+  ]);
+  return (sonuc.affectedRows ?? 0) > 0;
+}
+async function sinifOgrencileri(kod) {
+  const normal = koduNormalle(kod);
+  if (!normal) return [];
+  const satirlar = await sorgu(
+    `SELECT s.takma_ad, s.created_at,
+            COUNT(p.ders_id)::int AS tamamlanan,
+            MAX(p.son_at) AS son_at,
+            (SELECT w.ad FROM class_student_progress p2
+               JOIN lesson l ON l.id = p2.ders_id
+               JOIN work w ON w.id = l.work_id
+              WHERE p2.kod = s.kod AND p2.ogrenci_id = s.ogrenci_id
+              ORDER BY p2.son_at DESC LIMIT 1) AS son_eser
+       FROM class_student s
+       LEFT JOIN class_student_progress p ON p.kod = s.kod AND p.ogrenci_id = s.ogrenci_id
+      WHERE s.kod = $1
+      GROUP BY s.kod, s.ogrenci_id, s.takma_ad, s.created_at
+      ORDER BY tamamlanan DESC, s.takma_ad`,
+    [normal]
+  );
+  return satirlar.map((x) => ({
+    takmaAd: x.takma_ad,
+    katildi: new Date(x.created_at).toISOString(),
+    tamamlananDers: Number(x.tamamlanan),
+    sonEtkinlik: x.son_at ? new Date(x.son_at).toISOString() : null,
+    sonEser: x.son_eser
+  }));
+}
+async function tumSiniflarRaporu() {
+  const siniflar = await sorgu(
+    `SELECT c.kod, c.ad, c.aktif, c.created_at, u.ad AS ogretmen
+       FROM class_code c LEFT JOIN app_user u ON u.id = c.ogretmen_id
+      ORDER BY c.created_at DESC`
+  );
+  return Promise.all(
+    siniflar.map(async (c) => {
+      const ozet = await sinifIlerlemesi(c.kod);
+      const enCok = await sorgu(
+        `SELECT w.ad AS eser_adi, p.sayi
+           FROM class_progress p JOIN lesson l ON l.id = p.ders_id JOIN work w ON w.id = l.work_id
+          WHERE p.kod = $1 ORDER BY p.sayi DESC, w.ad LIMIT 3`,
+        [c.kod]
+      );
+      return {
+        kod: c.kod,
+        ad: c.ad,
+        aktif: c.aktif,
+        createdAt: new Date(c.created_at).toISOString(),
+        ogretmen: c.ogretmen ?? "Silinmi\u015F kullan\u0131c\u0131",
+        toplamTamamlama: ozet?.toplamTamamlama ?? 0,
+        tamamlananDersCesidi: ozet?.tamamlananDersCesidi ?? 0,
+        enCok: enCok.map((x) => ({ eserAdi: x.eser_adi, sayi: Number(x.sayi) })),
+        ogrenciler: await sinifOgrencileri(c.kod)
+      };
+    })
+  );
 }
 async function sinifIlerlemesi(kod) {
   const sinif = await sinifGetir(kod);
@@ -1060,7 +1253,7 @@ __export(oturum_exports, {
   oturumDogrula: () => oturumDogrula,
   suresiGecmisOturumlariTemizle: () => suresiGecmisOturumlariTemizle
 });
-import { createHash, randomBytes as randomBytes2, randomUUID } from "node:crypto";
+import { createHash, randomBytes as randomBytes2, randomUUID as randomUUID2 } from "node:crypto";
 function kullaniciyaCevir(s) {
   return {
     id: s.id,
@@ -1111,7 +1304,7 @@ async function redisKullaniciOturumlariniSil(userId) {
 }
 async function kullaniciOlustur(girdi) {
   const db2 = await veritabaniAl();
-  const id = randomUUID();
+  const id = randomUUID2();
   await db2.query(
     `INSERT INTO app_user (id, email, ad, parola_hash, rol, aktif)
      VALUES ($1, $2, $3, $4, $5, TRUE)`,
@@ -1296,7 +1489,7 @@ var init_oturum = __esm({
 });
 
 // server/yonetim/gunluk.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
+import { randomUUID as randomUUID3 } from "node:crypto";
 async function islemUygula(islem) {
   switch (islem.t) {
     case "eser-kaydet":
@@ -1339,7 +1532,22 @@ async function islemUygula(islem) {
       await sinifDurumDegistir(islem.d.kod, islem.d.aktif);
       return;
     case "sinif-tamamla":
-      await tamamlamaKaydet(islem.d.kod, islem.d.dersId);
+      await tamamlamaKaydet(islem.d.kod, islem.d.dersId, islem.d.ogrenciId);
+      return;
+    case "sinif-ogrenci-ekle":
+      await ogrenciEkle(islem.d.kod, islem.d.ogrenciId, islem.d.takmaAd);
+      return;
+    case "sinif-ogrenci-sil":
+      await ogrenciSil(islem.d.kod, islem.d.ogrenciId);
+      return;
+    case "arsiv-kaydet":
+      await arsivEkiKaydet(islem.d);
+      return;
+    case "arsiv-foto":
+      await arsivFotoKaydet(islem.d.id, islem.d.veri);
+      return;
+    case "arsiv-sil":
+      await arsivEkiSil(islem.d.id);
       return;
   }
 }
@@ -1372,6 +1580,7 @@ var init_gunluk = __esm({
     init_eser();
     init_yol();
     init_ders();
+    init_arsiv();
     init_sinif();
     init_oturum();
     ANAHTAR = "kokavi:yonetim:gunluk";
@@ -1398,7 +1607,7 @@ var init_gunluk = __esm({
       }
       /** Yeni işlemi günlüğe ekler. Depo yoksa/başarısızsa `false`. */
       async yaz(islem) {
-        const kayit = { ...islem, id: randomUUID2() };
+        const kayit = { ...islem, id: randomUUID3() };
         this.kendi.add(kayit.id);
         try {
           await this.depo.ekle(JSON.stringify(kayit));
@@ -1442,6 +1651,19 @@ var init_gunluk = __esm({
 
 // server/routes/public.ts
 async function genelUclar(app) {
+  app.get("/api/arsiv/ekler", async () => arsivEkleriListele());
+  app.get("/api/arsiv/ekler/:id/metin", async (istek, cevap) => {
+    const { id } = istek.params;
+    const paragraflar = await arsivMetniGetir(id);
+    if (!paragraflar) return cevap.code(404).send({ hata: "Kay\u0131t bulunamad\u0131" });
+    return { paragraflar };
+  });
+  app.get("/api/arsiv/foto/:id", async (istek, cevap) => {
+    const { id } = istek.params;
+    const foto = await arsivFotoGetir(id);
+    if (!foto) return cevap.code(404).send({ hata: "Foto\u011Fraf yok" });
+    return cevap.header("Content-Type", foto.tur).header("Cache-Control", "public, max-age=86400").header("X-Content-Type-Options", "nosniff").send(foto.veri);
+  });
   app.get("/api/saglik", async () => ({
     durum: "calisiyor",
     depo: depoDurumu().tur,
@@ -1512,6 +1734,7 @@ async function genelUclar(app) {
 }
 var init_public = __esm({
   "server/routes/public.ts"() {
+    init_arsiv();
     init_eser();
     init_yol();
     init_ders();
@@ -1568,6 +1791,141 @@ var init_koruma = __esm({
   }
 });
 
+// shared/slug.ts
+function slug(metin2) {
+  return metin2.split("").map((karakter) => HARITA[karakter] ?? karakter).join("").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, SLUG_AZAMI_UZUNLUK);
+}
+var HARITA, SLUG_AZAMI_UZUNLUK;
+var init_slug = __esm({
+  "shared/slug.ts"() {
+    HARITA = {
+      \u0131: "i",
+      \u0130: "i",
+      \u015F: "s",
+      \u015E: "s",
+      \u011F: "g",
+      \u011E: "g",
+      \u00FC: "u",
+      \u00DC: "u",
+      \u00F6: "o",
+      \u00D6: "o",
+      \u00E7: "c",
+      \u00C7: "c",
+      \u00E2: "a",
+      \u00C2: "a",
+      \u00EE: "i",
+      \u00CE: "i",
+      \u00FB: "u",
+      \u00DB: "u"
+    };
+    SLUG_AZAMI_UZUNLUK = 48;
+  }
+});
+
+// server/arsiv/dogrula.ts
+function metin(deger, azami = 2e4) {
+  if (typeof deger !== "string") return null;
+  const t = deger.trim();
+  return t ? t.slice(0, azami) : null;
+}
+function fotoAyikla(deger) {
+  const ham = metin(deger, AZAMI_FOTO_KARAKTER + 1);
+  if (!ham) return { fotoUrl: null };
+  if (ham.startsWith("data:")) {
+    if (ham.length > AZAMI_FOTO_KARAKTER) throw new ArsivHatasi("Foto\u011Fraf \xE7ok b\xFCy\xFCk (en fazla ~1,5 MB).");
+    if (!FOTO_DATA_URL.test(ham)) throw new ArsivHatasi("Foto\u011Fraf yaln\u0131zca WebP, JPEG veya PNG olabilir.");
+    return { fotoUrl: null, fotoVeri: ham };
+  }
+  if (/^https:\/\/[^\s"'<>]+$/i.test(ham) || /^\/[^\s"'<>]*$/.test(ham)) return { fotoUrl: ham };
+  throw new ArsivHatasi("Foto\u011Fraf adresi https:// ile ya da / ile ba\u015Flamal\u0131.");
+}
+function paragraflariTopla(g) {
+  if (Array.isArray(g.paragraflar)) {
+    return g.paragraflar.map((p) => metin(p)).filter((p) => !!p).slice(0, 60);
+  }
+  const bol = (s) => s ? s.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : [];
+  const parcalar = [
+    ...bol(metin(g.metin) ?? metin(g.aciklama) ?? metin(g.tarihce)),
+    ...metin(g.vakfiyeAmaci) ? [`Vakfiye amac\u0131: ${metin(g.vakfiyeAmaci)}`] : [],
+    ...metin(g.hizmet) ? [`Kimlere hizmet etti: ${metin(g.hizmet)}`] : [],
+    ...metin(g.bugunNeOldu) ? [`Bug\xFCn: ${metin(g.bugunNeOldu)}`] : [],
+    ...bol(metin(g.tarihceEn))
+  ];
+  return parcalar.slice(0, 60);
+}
+function kaynakMetni(g, varsayilan) {
+  const tek = metin(g.kaynak, 600);
+  if (tek) return tek;
+  if (Array.isArray(g.kaynaklar)) {
+    const kunyeler = g.kaynaklar.map((k) => typeof k === "string" ? k : metin(k?.kunye, 400)).filter((k) => !!k && k.trim() !== "");
+    if (kunyeler.length) return kunyeler.join(" \xB7 ").slice(0, 600);
+  }
+  return varsayilan;
+}
+function turKisalt(tur) {
+  const ilk = tur.split(/[(—–:/]|\s+ve\s+/i)[0]?.trim() ?? "";
+  return (ilk || tur.trim()).slice(0, 60);
+}
+function arsivKaydiDogrula(ham, v = {}) {
+  if (!ham || typeof ham !== "object" || Array.isArray(ham)) throw new ArsivHatasi("Kay\u0131t bir nesne olmal\u0131.");
+  const g = ham;
+  const ad = metin(g.ad, 200);
+  if (!ad) throw new ArsivHatasi('"ad" zorunlu.');
+  const ilHam = metin(g.il, 80) ?? metin(g.sehir, 80) ?? metin(v.sehir, 80);
+  if (!ilHam) throw new ArsivHatasi('"il" (ya da "sehir") zorunlu.');
+  const il = slug(ilHam);
+  if (!il) throw new ArsivHatasi('"il" ge\xE7ersiz.');
+  const ilAd = BILINEN_ILLER[il] ?? (ilHam === il ? ilHam.charAt(0).toLocaleUpperCase("tr") + ilHam.slice(1) : ilHam);
+  const turHam = metin(g.tur, 200);
+  if (!turHam) throw new ArsivHatasi('"tur" zorunlu (\xF6r. Cami, Han, \xC7e\u015Fme).');
+  const kaynak = kaynakMetni(g, metin(v.kaynak, 600));
+  if (!kaynak) throw new ArsivHatasi('"kaynak" zorunlu: bilginin hangi yay\u0131ndan geldi\u011Fi yaz\u0131lmal\u0131.');
+  const fotoHam = g.foto ?? g.fotoUrl ?? (Array.isArray(g.fotograflar) ? g.fotograflar[0]?.url : void 0);
+  const foto = fotoAyikla(fotoHam);
+  const idHam = metin(g.id, 120);
+  const id = idHam ? slug(idHam) || idHam : `${il}-${slug(ad)}`;
+  if (!/^[a-z0-9-]{2,120}$/.test(id)) throw new ArsivHatasi('"id" yaln\u0131zca k\xFC\xE7\xFCk harf, rakam ve tire i\xE7erebilir.');
+  return {
+    id,
+    ad,
+    il,
+    ilAd,
+    ilce: metin(g.ilce, 120),
+    tur: turKisalt(turHam),
+    kaynak,
+    paragraflar: paragraflariTopla(g),
+    fotoUrl: foto.fotoUrl,
+    ...foto.fotoVeri !== void 0 ? { fotoVeri: foto.fotoVeri } : {},
+    ders: metin(g.ders, 120)
+  };
+}
+function iceAktarmaListesi(govde) {
+  if (Array.isArray(govde)) return { kayitlar: govde, varsayilan: {} };
+  if (govde && typeof govde === "object") {
+    const g = govde;
+    if (Array.isArray(g.eserler)) {
+      return {
+        kayitlar: g.eserler,
+        varsayilan: { sehir: metin(g.sehir), kaynak: metin(g.kaynak) }
+      };
+    }
+    if ("ad" in g) return { kayitlar: [g], varsayilan: {} };
+  }
+  throw new ArsivHatasi('JSON bir dizi ya da "eserler" listesi i\xE7eren bir nesne olmal\u0131.');
+}
+var AZAMI_KAYIT, AZAMI_FOTO_KARAKTER, FOTO_DATA_URL, BILINEN_ILLER, ArsivHatasi;
+var init_dogrula = __esm({
+  "server/arsiv/dogrula.ts"() {
+    init_slug();
+    AZAMI_KAYIT = 500;
+    AZAMI_FOTO_KARAKTER = 2e6;
+    FOTO_DATA_URL = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
+    BILINEN_ILLER = { bursa: "Bursa", konya: "Konya", hatay: "Hatay" };
+    ArsivHatasi = class extends Error {
+    };
+  }
+});
+
 // server/routes/admin.ts
 function zorunlu(deger, alan) {
   if (typeof deger !== "string" || deger.trim() === "") {
@@ -1613,6 +1971,64 @@ function hataYanit(cevap, hata) {
 async function yonetimUclari(app) {
   app.addHook("preHandler", yoneticiGerekli);
   app.get("/api/yonetim/istatistik", async () => istatistikler());
+  app.get("/api/yonetim/siniflar", async () => tumSiniflarRaporu());
+  app.get("/api/yonetim/arsiv", async () => arsivEkleriListele());
+  app.post("/api/yonetim/arsiv/ice-aktar", { bodyLimit: 8 * 1024 * 1024 }, async (istek, cevap) => {
+    try {
+      const { kayitlar, varsayilan } = iceAktarmaListesi(istek.body);
+      if (kayitlar.length === 0) return cevap.code(400).send({ hata: "Dosyada kay\u0131t yok." });
+      if (kayitlar.length > AZAMI_KAYIT) {
+        return cevap.code(400).send({ hata: `Bir seferde en fazla ${AZAMI_KAYIT} kay\u0131t aktar\u0131labilir.` });
+      }
+      const sonuclar = [];
+      for (const [i, ham] of kayitlar.entries()) {
+        const adHam = ham?.ad;
+        const ad = typeof adHam === "string" ? adHam : null;
+        try {
+          const girdi = arsivKaydiDogrula(ham, varsayilan);
+          const durum = await arsivEkiKaydet(girdi);
+          await gunlukYaz({ t: "arsiv-kaydet", d: girdi });
+          sonuclar.push({ sira: i + 1, id: girdi.id, ad: girdi.ad, durum });
+        } catch (hata) {
+          if (!(hata instanceof ArsivHatasi)) throw hata;
+          sonuclar.push({ sira: i + 1, id: null, ad, durum: "hata", hata: hata.message });
+        }
+      }
+      return {
+        eklenen: sonuclar.filter((s) => s.durum === "eklendi").length,
+        guncellenen: sonuclar.filter((s) => s.durum === "guncellendi").length,
+        hatali: sonuclar.filter((s) => s.durum === "hata").length,
+        sonuclar
+      };
+    } catch (hata) {
+      if (hata instanceof ArsivHatasi) return cevap.code(400).send({ hata: hata.message });
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.put("/api/yonetim/arsiv/:id/foto", { bodyLimit: 4 * 1024 * 1024 }, async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      const ham = istek.body?.veri ?? null;
+      const veri = ham === null ? null : fotoAyikla(ham).fotoVeri;
+      if (veri === void 0) return cevap.code(400).send({ hata: "Foto\u011Fraf bir dosya (data URL) olmal\u0131." });
+      if (!await arsivFotoKaydet(id, veri)) return cevap.code(404).send({ hata: "Ar\u015Fiv kayd\u0131 bulunamad\u0131" });
+      await gunlukYaz({ t: "arsiv-foto", d: { id, veri } });
+      return { tamam: true };
+    } catch (hata) {
+      if (hata instanceof ArsivHatasi) return cevap.code(400).send({ hata: hata.message });
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.delete("/api/yonetim/arsiv/:id", async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      if (!await arsivEkiSil(id)) return cevap.code(404).send({ hata: "Ar\u015Fiv kayd\u0131 bulunamad\u0131" });
+      await gunlukYaz({ t: "arsiv-sil", d: { id } });
+      return { tamam: true };
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
   app.post("/api/yonetim/sehirler", async (istek, cevap) => {
     try {
       const g = istek.body ?? {};
@@ -1862,7 +2278,10 @@ var init_admin = __esm({
     init_yol();
     init_ders();
     init_koruma();
+    init_sinif();
     init_gunluk();
+    init_arsiv();
+    init_dogrula();
     GECERLI_TIPLER = ["eslestir", "sirala", "bosluk-doldur", "eser-tani"];
     GECERLI_GELIR_DURUMLARI = ["belgeli", "belge-bulunamadi"];
     GECERLI_GELIR_TIPLERI = ["gelir", "gider"];
@@ -1872,7 +2291,7 @@ var init_admin = __esm({
 });
 
 // server/routes/auth.ts
-import { randomUUID as randomUUID3 } from "node:crypto";
+import { randomUUID as randomUUID4 } from "node:crypto";
 function zorunlu2(deger, alan) {
   if (typeof deger !== "string" || deger.trim() === "") {
     throw new DogrulamaHatasi2(`"${alan}" alan\u0131 zorunludur.`);
@@ -1992,7 +2411,7 @@ async function authUclari(app) {
       }
       const parolaHash = parolaHashle(parola);
       const kullanici = await kullaniciEkleHashli({
-        id: randomUUID3(),
+        id: randomUUID4(),
         email,
         ad,
         parolaHash,
@@ -2091,11 +2510,12 @@ async function sinifUclari(app) {
         const govde = istek.body ?? {};
         const kod = zorunlu3(govde.kod, "kod");
         const dersId = zorunlu3(govde.dersId, "dersId");
-        const tamam = await tamamlamaKaydet(kod, dersId);
+        const ogrenciId = typeof govde.ogrenciId === "string" ? govde.ogrenciId.slice(0, 64) : null;
+        const tamam = await tamamlamaKaydet(kod, dersId, ogrenciId);
         if (!tamam) {
           return cevap.code(404).send({ hata: "S\u0131n\u0131f kodu veya ders bulunamad\u0131." });
         }
-        await gunlukYaz({ t: "sinif-tamamla", d: { kod, dersId } });
+        await gunlukYaz({ t: "sinif-tamamla", d: { kod, dersId, ogrenciId } });
         return { tamam: true };
       } catch (hata) {
         if (hata instanceof DogrulamaHatasi3) {
@@ -2105,6 +2525,32 @@ async function sinifUclari(app) {
       }
     }
   );
+  app.post(
+    "/api/sinif/:kod/ogrenci",
+    { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } },
+    async (istek, cevap) => {
+      const { kod } = istek.params;
+      const takmaAd = takmaAdTemizle((istek.body ?? {}).takmaAd);
+      if (!takmaAd) {
+        return cevap.code(400).send({ hata: "Takma ad 2-20 karakter olmal\u0131; harf, rakam ve bo\u015Fluk kullan." });
+      }
+      const ogrenciId = ogrenciKimligiUret();
+      if (!await ogrenciEkle(kod, ogrenciId, takmaAd)) {
+        return cevap.code(404).send({ hata: "B\xF6yle bir s\u0131n\u0131f kodu yok.", kod: "SINIF_YOK" });
+      }
+      const normal = koduNormalle(kod);
+      await gunlukYaz({ t: "sinif-ogrenci-ekle", d: { kod: normal, ogrenciId, takmaAd } });
+      return cevap.code(201).send({ ogrenciId, takmaAd });
+    }
+  );
+  app.delete("/api/sinif/:kod/ogrenci/:ogrenciId", async (istek, cevap) => {
+    const { kod, ogrenciId } = istek.params;
+    const normal = koduNormalle(kod);
+    if (!normal) return cevap.code(400).send({ hata: "Ge\xE7ersiz s\u0131n\u0131f kodu bi\xE7imi." });
+    await ogrenciSil(normal, ogrenciId);
+    await gunlukYaz({ t: "sinif-ogrenci-sil", d: { kod: normal, ogrenciId: ogrenciId.slice(0, 64) } });
+    return { tamam: true };
+  });
   app.get("/api/ogretmen/siniflar", { preHandler: oturumGerekli }, async (istek) => {
     const siniflar = await ogretmenSiniflari(istek.kullanici.id);
     return Promise.all(
@@ -2143,7 +2589,8 @@ async function sinifUclari(app) {
       return cevap.code(403).send({ hata: "Bu s\u0131n\u0131f sana ait de\u011Fil.", kod: "YETKI_YOK" });
     }
     const detay = await sinifDetayliIlerleme(normal);
-    return detay ?? cevap.code(404).send({ hata: "S\u0131n\u0131f bulunamad\u0131." });
+    if (!detay) return cevap.code(404).send({ hata: "S\u0131n\u0131f bulunamad\u0131." });
+    return { ...detay, ogrenciler: await sinifOgrencileri(normal) };
   });
   app.patch("/api/ogretmen/siniflar/:kod", { preHandler: oturumGerekli }, async (istek, cevap) => {
     const { kod } = istek.params;
@@ -2902,10 +3349,10 @@ async function sunucuKur() {
     "application/json",
     { parseAs: "string" },
     (_istek, govde, done) => {
-      const metin = typeof govde === "string" ? govde.trim() : "";
-      if (metin === "") return done(null, void 0);
+      const metin2 = typeof govde === "string" ? govde.trim() : "";
+      if (metin2 === "") return done(null, void 0);
       try {
-        done(null, JSON.parse(metin));
+        done(null, JSON.parse(metin2));
       } catch {
         const hata = new Error("G\xF6vde ge\xE7erli JSON de\u011Fil.");
         hata.statusCode = 400;
