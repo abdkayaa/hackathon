@@ -97,7 +97,7 @@ export function CanliGirisSayfasi() {
     <div className="yigin canli">
       <CanliKatilFormu />
       <p className="metin-soluk">
-        Öğretmen misin? <a href="#/canli/kur">Sınıfın için bir yarışma kur</a>.
+        Öğretmen misin? <a href="#/ogretmen">Öğretmen girişinden yarışma kur</a>.
       </p>
     </div>
   );

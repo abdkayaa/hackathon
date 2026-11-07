@@ -329,7 +329,7 @@ function Kabuk() {
         <footer className="altbilgi">
           <div className="sarmal">
             <p className="metin-soluk" style={{ margin: 0 }}>
-              Kök Avı · TRİA · KÖK &amp; KOD Hackathon. İçerik ve görseller envanter projesine
+              Kök Avı · TRİA. İçerik ve görseller envanter projesine
               aittir; tarihsel bilgiler kaynak künyesiyle birlikte gösterilir.
             </p>
           </div>

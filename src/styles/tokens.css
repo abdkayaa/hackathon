@@ -148,7 +148,7 @@
    Kırık beyaz (bej değil) + aynı safran; safran üstünde koyu metin.
    Safran açık zeminde metin olamaz: metin olarak --vurgu-koyu kullanılır.
    =========================================================================== */
-:root,
+:root:not([data-tema]),
 [data-tema='acik'] {
   color-scheme: light;
 

@@ -162,4 +162,11 @@ describe('gerçek metin/arka plan çiftleri — WCAG 2.2 AA', () => {
       expect(duzeltme![0]).toContain(sec);
     }
   });
+  it('varsayılan :root bloğu seçilen temayı ezmez (koyu tema regresyonu)', () => {
+    // `:root, [data-tema='acik']` koyu bloğundan SONRA geldiği ve aynı
+    // özgüllüğe sahip olduğu için koyu tema hiç görünmüyordu. Varsayılan
+    // yalnızca hiç tema özniteliği yokken devreye girmeli.
+    expect(css).not.toMatch(/^:root,\s*$/m);
+    expect(css).toMatch(/:root:not\(\[data-tema\]\),\s*\[data-tema='acik'\]/);
+  });
 });

@@ -25,6 +25,17 @@
   margin-inline: auto;
 }
 
+/* Canlı yarışma kartı başlığı: şimşek ikonu + metin */
+.ogretmen__kart-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--b-2);
+}
+
+.ogretmen__kart-baslik + p {
+  margin-top: 0;
+}
+
 /* --- Üst şerit ve kullanıcı kimliği --------------------------------------- */
 
 .ogretmen__ust {

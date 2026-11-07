@@ -30,11 +30,6 @@
   color: var(--metin);
 }
 
-.carsi-kurallar {
-  border-color: var(--odul-golge);
-  background: var(--odul-yumusak);
-}
-
 .carsi-mesaj {
   margin: 0;
 }
