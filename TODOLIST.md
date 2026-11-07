@@ -165,6 +165,15 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **QA turu (3 ajan):** UI 15 senaryo (7 bulgu), API 245 kontrol (5 bulgu), statik denetim 25 bulgu. Kritik/orta bulguların çoğu yukarıda düzeltildi; ayrıca ünite listesi ↔ özet kartı tutarsızlığı (`Verileri yenile` üniteleri de tazeler, ünite ekle/sil özeti günceller) ve giriş ekranı sekme başlığı düzeltildi.
 - Bilinen kalan düşükler (demo öncesi risk değil): kaydedilmemiş değişiklik uyarısı yok; gelir oranı toplamı >%100 kaydı engellemez (uyarı gösterir); panelde fotoğraf/sergi düzenleme yok (seed dolduruyor); kısmi PUT gönderilmeyen alanları null'lar (panel tam gövde gönderir); yeni kayıt sonrası başlık/URL `yeni` kalır; sekme durumu URL'e yansımaz.
 
+## 8 Kasım — Batuhan turu: 15 commit kendi repoya port (5. tur)
+
+- [x] **15 commit kendi kimliğimizle port edildi.** Kaynak `BatuhanbasSwe/KOKAVI` main (`ab683e3`) → bizim `main` (`05c5132`) üstüne cherry-pick; 0 çakışma, içerik birebir (71 dosya, +3307/−362; `data/*.json`, `package-lock`, `vite.config` farkları yalnız satır sonu). Commit yazarı `abdkayaa` (Vercel kuralı).
+- [x] **Gelen işler:** Çini Oyun arayüzü (turkuaz/safran/lapis, Baloo 2 + Nunito), yazı boyutu %75-200, harita/rota düzeltmeleri (kümeleme, "en yakın esere git", balon), açılış tanıtımı `<dialog>`, admin sınıf/öğrenci raporu + takma adla katılım, Köstik maskotu, Panel → Arşiv (JSON toplu ekleme + dosyadan fotoğraf), Yol "Tarihi eserler" arka planı. Harita keşfet tema seçicisi denemesi push'tan önce geri alınmıştı (main'de yok).
+- [x] **Revizelerimiz korundu:** `server/auth/oturum.ts`, `server/redis.ts`, `src/lib/api.ts`, `KorumaliPanel`, `yardimci.ts` ve testleri değişmedi; `server/routes/admin.ts` farkı **%100 ekleme** (409 / `mantiksal` / `siraSayisi` / `SUNUCU_HATASI` yerinde); `server/yonetim/gunluk.ts` yalnız yeni işlem türleri ekledi.
+- [x] **Doğrulama:** **86 test dosyası / 820 test yeşil**; `npm run dogrula` temiz. Yerel E2E (izole PGlite, 20/20): giriş, eser ekle 201, çift kimlik POST **409** + eski kayıt korunur, PUT, arşiv toplu ekleme (1 ekle / 1 hata), arşiv metni/fotoğraf/silme, çıkış sonrası 401, `/api/saglik` alanları, eser sayısı 57 → 57.
+- [x] **Yayın paketi:** `npm run build:vercel` yenilendi (`api/index.mjs` +477 satır; Redis oturum, 409 mesajı, arşiv uçları ve yeni şema tabloları bundle'da doğrulandı); `api/auth-schema.sql` güncel.
+- Bilinen kalan: keşfet haritasında tema seçici yok (istenmedi); port edilen UI testleri kaynak makinede 10 kırık raporlanmıştı (9 zaman aşımı + 1 eski `tema-gocu`) — burada tam paket yeşil.
+
 ---
 
 ## Nasıl çalışılır

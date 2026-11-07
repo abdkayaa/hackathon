@@ -42,6 +42,9 @@ başlığını kullanabilir (`POST /api/auth/giris` yanıtındaki `belirtec`).
 | `GET` | `/api/eserler/:id` | `Eser` · 404 |
 | `GET` | `/api/dersler` | `Ders[]` |
 | `GET` | `/api/dersler/:id` | `Ders` · 404 |
+| `GET` | `/api/arsiv/ekler` | Paneldan arşive eklenen kayıtlar (`ArsivEki[]`); sayfa statik listeyle birleştirir |
+| `GET` | `/api/arsiv/ekler/:id/metin` | `{ paragraflar: string[] }` · 404 |
+| `GET` | `/api/arsiv/foto/:id` | Yüklenen fotoğraf (görsel gövde, `Cache-Control: public, max-age=86400`) · 404 |
 
 > 🔒 **`/api/yol` ilerleme bilgisi döndürmez.** Kilit ve tamamlanma durumu
 > istemcide `yolHesapla()` ile hesaplanır. Sunucu hiçbir kullanıcı verisi
@@ -86,6 +89,16 @@ harf, bir büyük harf, bir rakam, tek karakter tekrarı değil.
 | `POST` | `/api/yonetim/dersler` | `DersGirdisi` — en az 1 egzersiz zorunlu · var olan kimlik → 409 |
 | `PUT` | `/api/yonetim/dersler/:id` | `DersGirdisi` · 404 |
 | `DELETE` | `/api/yonetim/dersler/:id` | — |
+| `GET` | `/api/yonetim/siniflar` | Bütün sınıflar: anonim sayaçlar + takma adla katılan öğrencilerin özeti |
+| `GET` | `/api/yonetim/arsiv` | Paneldan eklenen arşiv kayıtları (fotoğraf hariç) |
+| `POST` | `/api/yonetim/arsiv/ice-aktar` | Dizi ya da `{eserler:[…], sehir?, kaynak?}` · gövde sınırı 8 MB · dönüş `{eklenen, guncellenen, hatali, sonuclar[]}`; hatalı satır atlanır, aynı kimlik güncellenir |
+| `PUT` | `/api/yonetim/arsiv/:id/foto` | `{veri:"data:image/webp\|jpeg\|png;base64,…"}` ya da `{veri:null}` (kaldır) · 4 MB |
+| `DELETE` | `/api/yonetim/arsiv/:id` | — |
+
+> Arşive panelden eklenen kayıt `kaynak` alanı zorunlu olarak doğrulanır; fotoğraf
+> istemcide küçültülür ve EXIF konumu silinir. Kayıtlar `archive_item` tablosunda,
+> fotoğraflar aynı satırda data URL olarak tutulur (statik `public/arsiv/` listesi
+> değişmez; sayfa ikisini birleştirir).
 
 > POST = yeni kayıt; var olan kimlik 409 döner ve ESKİ kayıt korunur (sessiz
 > veri ezme yok). Ders ve eser yazımları tek transaction'dır: egzersiz/kalem
@@ -155,7 +168,13 @@ Başka tip → 400. Egzersizsiz ders → 400.
 |---|---|---|---|
 | `GET` | `/api/sinif/:kod` | — | `{kod, ad, toplamTamamlama, tamamlananDersCesidi}` · 404 |
 | `GET` | `/api/sinif/:kod/rontgen` | — | Sınıfın birlikte gördüğü eserlerin Vakıf Röntgeni: `{kod, ad, toplamTamamlama, tamamlananDersCesidi, kulliyeler, eserler}` · 404 |
-| `POST` | `/api/sinif/tamamla` | `{kod, dersId}` | `{tamam:true}` · 404 · 429 |
+| `POST` | `/api/sinif/tamamla` | `{kod, dersId, ogrenciId?}` | `{tamam:true}` · 404 · 429 |
+| `POST` | `/api/sinif/:kod/ogrenci` | `{takmaAd}` (2-20 karakter) | 201 `{ogrenciId, takmaAd}` · 400 · 404 |
+| `DELETE` | `/api/sinif/:kod/ogrenci/:ogrenciId` | — | `{tamam:true}` — takma ad ve ilerleme silinir |
+
+> **Takma ad isteğe bağlıdır.** Çocuk isterse takma ad yazar; yazmazsa yalnızca
+> anonim sayaç işler. Sunucu cihaz kimliği, IP, e-posta, gerçek ad veya yaş
+> saklamaz; `ogrenciId` sunucunun ürettiği rastgele kimliktir.
 
 > 🔒 **Kimlik alınmaz.** Sunucu yalnızca sayaç tutar: "bu kodla bu ders kaç kez
 > tamamlandı". Kaç farklı öğrenci olduğu **bilinemez** ve arayüz de iddia etmez.
