@@ -26,7 +26,7 @@ describe('Giriş sayfası', () => {
 
     const secenekler = screen.getByRole('navigation', { name: 'Giriş seçenekleri' });
     const yollar = [...secenekler.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(yollar).toEqual(['#/canli', '#/ogretmen', '#/canli/kur', '#/panel']);
+    expect(yollar).toEqual(['#/canli', '#/ogretmen', '#/panel']);
 
     const sonuc = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(sonuc.violations).toEqual([]);

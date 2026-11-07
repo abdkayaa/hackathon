@@ -31,7 +31,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,json}'],
         // Eser fotoğrafları (~25 MB) ve arşiv (~23 MB) ilk yüklemeye girmez;
         // açıldıkça aşağıdaki çalışma zamanı önbelleğine alınır.
-        globIgnores: ['gorseller/**', 'arsiv/**'],
+        // liste.json (136 KB) önbelleğe girer: harita ilçe sayıları internetsiz de gelsin.
+        globIgnores: ['gorseller/**', 'arsiv/foto/**', 'arsiv/metin/**'],
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
@@ -46,7 +47,9 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^\/(gorseller|arsiv)\//,
+            // Not: Workbox RegExp'i tam URL'ye (https://...) uygular; ^\/ hiç eşleşmez.
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/(gorseller|arsiv)\//.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'kokavi-gorsel-arsiv',
@@ -54,10 +57,15 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^\/api\/(eserler|uniteler|yol|ders)\b.*/,
-            handler: 'StaleWhileRevalidate',
+            // Ders, eser ve filtre verisi: önce ağ (taze); 4 sn'de gelmezse ya da
+            // internet yoksa son kopya. Harita ve rota çevrimdışı da açılır.
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/api\/(eserler|uniteler|yol|ders|filtreler)\b/.test(url.pathname),
+            handler: 'NetworkFirst',
             options: {
               cacheName: 'kokavi-api',
+              networkTimeoutSeconds: 4,
+              cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },

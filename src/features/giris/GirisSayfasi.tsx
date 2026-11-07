@@ -1,7 +1,7 @@
 /**
  * Giriş: yetişkin ve yarışma girişlerinin dağıtım sayfası.
- * Öğretmen girişi, yönetim paneli ve canlı yarışma (öğrenci PIN ile katılır,
- * öğretmen oyun kurar). Satır deseni Profil sayfasıyla aynıdır.
+ * Öğrenci canlı yarışmaya PIN ile katılır; yarışma kurmak öğretmen panelinin
+ * içindedir. Satır deseni Profil sayfasıyla aynıdır.
  */
 import { IkonCanli, IkonSagOk, IkonSinif, IkonYonetim } from '../../app/Ikonlar';
 import '../profil/profil.css';
@@ -16,14 +16,8 @@ const SATIRLAR = [
   {
     href: '#/ogretmen',
     etiket: 'Öğretmen girişi',
-    alt: 'Sınıf oluştur, tahtada ders işle',
+    alt: 'Sınıf oluştur, canlı yarışma kur',
     Ikon: IkonSinif,
-  },
-  {
-    href: '#/canli/kur',
-    etiket: 'Canlı yarışma kur',
-    alt: 'Öğretmen: sınıfa bir yarışma başlat',
-    Ikon: IkonCanli,
   },
   {
     href: '#/panel',

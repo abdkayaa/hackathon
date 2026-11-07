@@ -117,14 +117,6 @@ export function CarsiSayfasi() {
         </span>
       </div>
 
-      <div className="kart carsi-kurallar">
-        <p style={{ margin: 0 }}>
-          <strong>Elmaslar nasıl çalışır?</strong> Her bitirdiğin ders için {ELMAS_ODULU} elmas
-          kazanırsın. Elmas hiç kaybolmaz, ceza olarak düşmez. Öğrenme yolu her zaman ücretsizdir;
-          elmasla süs ve kolaylık alırsın.
-        </p>
-      </div>
-
       <p className="sr-only" role="status" aria-live="polite">
         {mesaj}
       </p>

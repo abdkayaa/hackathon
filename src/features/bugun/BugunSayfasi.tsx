@@ -3,8 +3,8 @@
  *
  * Tek bakışta bugün yapılabilecekler: büyük fotoğraflı "sıradaki ders"
  * kutucuğu, seri, Günün Eseri (bulanık fotoğrafla gizem), Hayrat mı Akar mı,
- * varsa Hatalarımı çalış. Canlı yarışma ve sınıf kodu okul akışından
- * kaldırıldı; sınıf dersleri öğretmenin tahtasında işlenir. Yeni kullanıcıya
+ * Canlı yarışmaya katıl (öğretmenin PIN'i ile), varsa Hatalarımı çalış.
+ * Yarışma kurmak öğretmen panelindedir. Yeni kullanıcıya
  * önce tanıtım turu gösterilir.
  *
  * Erişilebilirlik: her kutucuk tek bir gerçek <a>; fotoğraflar süs (alt="")
@@ -15,6 +15,7 @@ import { useDurum, useSeviye } from '../../app/DurumSaglayici';
 import { gunAnahtari } from '../../lib/ilerleme';
 import {
   IkonAlev,
+  IkonCanli,
   IkonDegistir,
   IkonOk,
   IkonTekrar,
@@ -156,6 +157,18 @@ export function BugunSayfasi() {
             </span>
             <span className="mozaik__ad">Günün Eseri #{gunEseri.no}</span>
             <span className="mozaik__alt">{gunEseri.durum}</span>
+          </span>
+        </Kutu>
+
+        <Kutu href="#/canli" sira={sira++} sinif="mozaik__oge--foto">
+          <Foto className="mozaik__foto" src="/gorseller/bursa-ulucami/k.webp" />
+          <span className="mozaik__karartma" aria-hidden="true" />
+          <span className="mozaik__icerik">
+            <span className="mozaik__simge" aria-hidden="true">
+              <IkonCanli boyut={22} />
+            </span>
+            <span className="mozaik__ad">Canlı yarışmaya katıl</span>
+            <span className="mozaik__alt">Öğretmeninin PIN'i ile</span>
           </span>
         </Kutu>
 

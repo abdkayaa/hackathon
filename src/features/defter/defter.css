@@ -198,10 +198,33 @@ button.defter-pul:active .defter-pul__kagit {
   object-fit: cover;
 }
 
-/* Öğrenilmemiş: boş pul çerçevesi */
+/* Öğrenilmemiş: soluk çerçeve, fotoğraf bulanık, ortada kilit */
 .defter-pul--kapali .defter-pul__kagit {
   background: var(--cizgi-kalin);
-  opacity: 0.6;
+}
+
+.defter-pul__resim--bulanik {
+  position: relative;
+}
+
+.defter-pul__resim--bulanik img {
+  filter: blur(6px) grayscale(0.5);
+  transform: scale(1.15); /* bulanık kenarlarda boşluk kalmasın */
+  opacity: 0.75;
+}
+
+.defter-pul__kilit {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--metin);
+  background: var(--zemin);
+  box-shadow: var(--golge);
 }
 
 .defter-pul--kapali .defter-pul__ad {
@@ -233,6 +256,15 @@ button.defter-pul:active .defter-pul__kagit {
 .defter-sayfasi--acik {
   border-color: var(--defter-vurgu);
   border-width: 2px;
+}
+
+/* Açılan eserin yüksek çözünürlüklü fotoğrafı */
+.defter-sayfasi__foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--kose-sm);
 }
 
 .defter-baglanti {

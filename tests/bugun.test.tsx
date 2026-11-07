@@ -80,8 +80,9 @@ describe('Bugün ekranı', () => {
       expect.arrayContaining(['#/seri', '#/gunun-eseri', '#/hayrat-akar']),
     );
     expect(within(mozaik).getByRole('link', { name: /günlük seri/i })).toHaveTextContent('0');
-    // Canlı yarışma ve sınıf kodu okul akışından kaldırıldı.
-    expect(hedefler).not.toContain('#/canli');
+    // Canlı yarışmaya katılım ana ekranda (Batu geri bildirimi, 07.11); kurmak öğretmen panelinde.
+    expect(hedefler).toContain('#/canli');
+    expect(hedefler).not.toContain('#/canli/kur');
     expect(hedefler).not.toContain('#/sinif');
     // Hatalarımı çalış yalnızca bekleyen soru varsa
     expect(hedefler).not.toContain('#/hatalar');

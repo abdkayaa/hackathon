@@ -121,10 +121,14 @@ export function HaritaSayfasi() {
       .then((liste) => {
         if (!iptal) setEserler(Array.isArray(liste) ? liste : []);
       })
-      .catch((e: unknown) => {
+      .catch(() => {
         if (!iptal) {
           setEserler([]);
-          setHata(e instanceof Error ? e.message : 'Eserler yüklenemedi');
+          setHata(
+            typeof navigator !== 'undefined' && navigator.onLine === false
+              ? 'İnternet yok. Harita gömülü sınırlarla açıldı; eser listesi bağlanınca gelir.'
+              : 'Eser listesi şu an yüklenemedi. Biraz sonra yeniden dene.',
+          );
         }
       })
       .finally(() => {
@@ -145,7 +149,7 @@ export function HaritaSayfasi() {
 
   /** Canlı bölge metni — SC 4.1.3. Örn. "Bursa, Cami: 3 eser bulundu." */
   const durumMetni = useMemo(() => {
-    if (hata) return 'Eserler yüklenemedi.';
+    if (hata) return 'Eser listesi yüklenemedi.';
     if (yukleniyor) return 'Eserler yükleniyor…';
 
     const secimler = [secilenSehirAdi, secilenTur].filter((secim) => secim !== '');
@@ -198,8 +202,11 @@ export function HaritaSayfasi() {
     return { ilSayilari: il, ilceSayilari: ilce };
   }, [arsiv, eserler]);
 
+  // Eser listesi gelmese de (çevrimdışı) gömülü sınırlarla harita açılır.
+  const haritaVar = konumlular.length > 0 || ilSayilari.size > 0;
+
   useEffect(() => {
-    if (!haritaKabi.current || konumlular.length === 0) return;
+    if (!haritaKabi.current || !haritaVar) return;
     let temizle: (() => void) | undefined;
     let iptal = false;
 
@@ -238,7 +245,7 @@ export function HaritaSayfasi() {
       iptal = true;
       temizle?.();
     };
-  }, [konumlular.length, haritaEserleri, ilSayilari, ilceSayilari]);
+  }, [haritaVar, haritaEserleri, ilSayilari, ilceSayilari]);
 
   return (
     <div className="yigin" style={{ gap: 'var(--b-5)' }}>
@@ -329,7 +336,7 @@ export function HaritaSayfasi() {
         </div>
       )}
 
-      {konumlular.length > 0 && (
+      {haritaVar && (
         <div className="yigin" style={{ gap: 'var(--b-2)' }}>
           {/* Yakınlaştırma seviyesi: görsel ipucu (harita gibi süs; liste eşdeğer) */}
           <ol className="harita-seviye" aria-hidden="true">
