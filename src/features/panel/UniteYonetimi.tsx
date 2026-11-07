@@ -42,7 +42,17 @@ interface SehirGrubu {
   uniteler: Unite[];
 }
 
-export function UniteYonetimi() {
+export interface UniteYonetimiProps {
+  /**
+   * Üst bileşendeki "Verileri yenile" sayacı. Değişince ünite listesi de
+   * yeniden çekilir; aksi halde aynı ekranda iki farklı ünite sayısı görünür.
+   */
+  tazeleAnahtari?: number;
+  /** Ünite/şehir eklendi-silindiğinde üstteki özet kartları tazelensin. */
+  onVeriDegisti?: () => void;
+}
+
+export function UniteYonetimi({ tazeleAnahtari = 0, onVeriDegisti }: UniteYonetimiProps = {}) {
   const [uniteler, setUniteler] = useState<Unite[]>([]);
   const [sehirler, setSehirler] = useState<Sehir[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
@@ -79,7 +89,8 @@ export function UniteYonetimi() {
 
   useEffect(() => {
     void yukle();
-  }, [yukle]);
+    // `tazeleAnahtari` üstteki "Verileri yenile" düğmesiyle artar.
+  }, [yukle, tazeleAnahtari]);
 
   /** Bir şehirdeki en büyük sıradan sonraki boş sıra önerilir. */
   const siraOnerisi = useCallback(
@@ -168,6 +179,7 @@ export function UniteYonetimi() {
       setForm(bosUniteFormu());
       setSiraElle(false);
       await yukle();
+      onVeriDegisti?.();
     } catch (hata: unknown) {
       setIslemHatasi(panelHataMesaji(hata, 'Ünite kaydedilemedi.'));
     } finally {
@@ -218,6 +230,7 @@ export function UniteYonetimi() {
       setForm((mevcut) => ({ ...mevcut, sehirId: id, sira: String(siraOnerisi(id)) }));
       setSiraElle(false);
       await yukle();
+      onVeriDegisti?.();
     } catch (hata: unknown) {
       setIslemHatasi(panelHataMesaji(hata, 'Şehir kaydedilemedi.'));
     } finally {
@@ -238,6 +251,7 @@ export function UniteYonetimi() {
       setBildirim(`“${silinecek.ad}” ünitesi silindi.`);
       setSilinecek(null);
       await yukle();
+      onVeriDegisti?.();
       // Silinen satırın düğmesi kaybolduğu için odak bölüm başlığına taşınır (SC 2.4.3).
       window.setTimeout(() => document.getElementById('unite-baslik')?.focus(), 0);
     } catch (hata: unknown) {

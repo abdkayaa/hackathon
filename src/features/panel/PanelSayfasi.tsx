@@ -131,6 +131,9 @@ export function PanelSayfasi({ eserId }: PanelSayfasiProps) {
   /** Liste görünümündeki aktif sekme: içerik veya kullanıcı yönetimi. */
   const [bolum, setBolum] = useState<PanelBolumu>('icerik');
 
+  /** "Verileri yenile" ünite bölümünü de tazeler (aynı ekranda iki sayı kalmasın). */
+  const [uniteTazele, setUniteTazele] = useState(0);
+
   // --- Veri -----------------------------------------------------------------
   const [istatistik, setIstatistik] = useState<Istatistik | null>(null);
   const [eserler, setEserler] = useState<Eser[]>([]);
@@ -352,7 +355,10 @@ export function PanelSayfasi({ eserId }: PanelSayfasiProps) {
           <button
             type="button"
             className="dugme dugme--ikincil"
-            onClick={() => void yukle(true)}
+            onClick={() => {
+              void yukle(true);
+              setUniteTazele((sayi) => sayi + 1);
+            }}
             disabled={yukleniyor}
           >
             Verileri yenile
@@ -521,7 +527,10 @@ export function PanelSayfasi({ eserId }: PanelSayfasiProps) {
         </section>
 
         {/* --- Üniteler (PDF KATMAN 04 taahhüdü) ----------------------------- */}
-        <UniteYonetimi />
+        <UniteYonetimi
+          tazeleAnahtari={uniteTazele}
+          onVeriDegisti={() => void yukle(true)}
+        />
 
         <OnayDiyalogu
           acik={silinecek !== null}

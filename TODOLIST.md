@@ -162,6 +162,8 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **Veri bütünlüğü düzeltmeleri.** POST uçlarında var olan kimlik artık **409** (eser/ünite/şehir/külliye/ders) — "yeni" kayıt eskiyi sessizce ezmez. Eser/ders yazımı **tek transaction** (çakışan egzersiz/kalem → eski kayıt korunur, yarım kayıt yok). Gövdesiz POST'lar 500 yerine 400; 500 yanıtlarında ham hata `detay`'ı istemciye dönmez. Sıra negatif/ondalık olamaz; `yayinda`/`aktif` yalnız boolean (string "false" yayınlamaz). Ders PUT var olmayan kimlikte 404.
 - [x] **Testler:** `tests/yonetim-gunlugu.test.ts` (10: iki örnek senkronu, idempotent, kullanıcı girişi, sayaç, transaction), `tests/oturum-redis.test.ts` (6: sahte Upstash REST ile oturum yaz/oku/sil, yerel kayıt silinse bile geçerlilik, günlük uygulama). Tarayıcı doğrulaması: `_calisma/e2e/lead-dogrulama.cjs` 10/10 (giriş, hızlı ekleme, 409, düzenle, sil, 401 kurtarma + kaydetme).
 - [x] **Son doğrulama (7 Kasım, 4. tur):** **83 test dosyası / 799 test yeşil**, `npm run dogrula` (typecheck + test + build) temiz; `npm run build:vercel` yenilendi.
+- [x] **QA turu (3 ajan):** UI 15 senaryo (7 bulgu), API 245 kontrol (5 bulgu), statik denetim 25 bulgu. Kritik/orta bulguların çoğu yukarıda düzeltildi; ayrıca ünite listesi ↔ özet kartı tutarsızlığı (`Verileri yenile` üniteleri de tazeler, ünite ekle/sil özeti günceller) ve giriş ekranı sekme başlığı düzeltildi.
+- Bilinen kalan düşükler (demo öncesi risk değil): kaydedilmemiş değişiklik uyarısı yok; gelir oranı toplamı >%100 kaydı engellemez (uyarı gösterir); panelde fotoğraf/sergi düzenleme yok (seed dolduruyor); kısmi PUT gönderilmeyen alanları null'lar (panel tam gövde gönderir); yeni kayıt sonrası başlık/URL `yeni` kalır; sekme durumu URL'e yansımaz.
 
 ---
 

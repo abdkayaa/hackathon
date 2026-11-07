@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useOturum } from '../../lib/oturum';
+import { baslikAyarla } from '../../lib/yonlendirme';
 import { IkonKilit, IkonUyari } from '../../app/Ikonlar';
 import { PanelSayfasi } from './PanelSayfasi';
 import { GirisEkrani } from './GirisEkrani';
@@ -44,6 +45,11 @@ export function KorumaliPanel({ eserId }: { eserId?: string }) {
   useEffect(() => {
     if (kullanici === null) setOturumBitti(false);
   }, [kullanici]);
+
+  // Oturum yokken sekme başlığı ekrandaki h1 ile aynı olsun (WCAG 2.4.2).
+  useEffect(() => {
+    if (!yukleniyor && kullanici === null) baslikAyarla('Yönetim girişi');
+  }, [yukleniyor, kullanici]);
 
   if (yukleniyor) return <Yukleniyor />;
   if (!kullanici) return <GirisEkrani girisYap={girisYap} />;
