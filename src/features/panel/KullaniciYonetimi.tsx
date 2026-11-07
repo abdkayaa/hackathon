@@ -454,9 +454,9 @@ export function KullaniciYonetimi() {
                 baslik: 'Durum',
                 icerik: (kullanici) =>
                   kullanici.aktif ? (
-                    <span className="rozet rozet--aktif">Aktif — giriş yapabilir</span>
+                    <span className="rozet rozet--aktif">Aktif: giriş yapabilir</span>
                   ) : (
-                    <span className="rozet rozet--pasif">Pasif — giriş yapamaz</span>
+                    <span className="rozet rozet--pasif">Pasif: giriş yapamaz</span>
                   ),
               },
               {
@@ -588,7 +588,7 @@ export function KullaniciYonetimi() {
                 }))
               }
               secenekler={rolSecenekleri}
-              bosEtiket="— Rol seçin —"
+              bosEtiket="Rol seçin"
               hata={hatalar['kullanici-rol']}
               ipucu="Varsayılan: Öğretmen (en az yetki). Rollerin yetkileri yukarıdaki listede yazılıdır."
               zorunlu

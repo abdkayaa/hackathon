@@ -103,7 +103,7 @@ export function HatalarSayfasi() {
               const tamam = ogrenilen.includes(h.egzersiz.id);
               return (
                 <li key={h.egzersiz.id}>
-                  <span aria-hidden="true">{tamam ? '✓' : '↻'}</span> {h.eserAdi || 'Ders'} —{' '}
+                  <span aria-hidden="true">{tamam ? '✓' : '↻'}</span> {h.eserAdi || 'Ders'}:{' '}
                   {tamam ? 'listeden çıktı' : 'bir dahaki pratikte yine gelecek'}
                 </li>
               );
@@ -127,6 +127,11 @@ export function HatalarSayfasi() {
   return (
     <div className="yigin">
       <header className="hatalar-ust">
+        {/* Ekranın tek h1'i: pratik sırasında görsel başlık ince kaldığı için
+            aynı bilgi ekran okuyucuya sr-only h1 olarak verilir (başlık hiyerarşisi). */}
+        <h1 className="sr-only">
+          Hatalarımı çalış: soru {sira + 1}/{tur.length}
+        </h1>
         <p className="etiket">
           Hatalarımı çalış · {sira + 1}/{tur.length}
         </p>

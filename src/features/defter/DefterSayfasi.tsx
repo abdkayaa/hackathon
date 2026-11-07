@@ -27,6 +27,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Eser } from '@shared/types';
 import { api } from '../../lib/api';
 import { arsivKaydiMetni } from '../../lib/arsivKaydi';
+import { kategoriyeGoreGrupla } from '../../lib/kategori';
 import { useDurum } from '../../app/DurumSaglayici';
 import { IkonKilit, IkonTur } from '../../app/Ikonlar';
 import { kisaAd } from '../yol/kisaAd';
@@ -222,6 +223,20 @@ function Pullar() {
   const toplamOgrenilen = eserler.filter((e) => ogrenilen.has(e.id)).length;
   const acikEser = eserler.find((e) => e.id === acikSayfa && ogrenilen.has(e.id)) ?? null;
 
+  /**
+   * Kategori kırılımı (Batu geri bildirimi: "kategori mantığı ... camii medrese
+   * gibi"): aktif şehrin pulları ham `tur` metninden bağımsız kategorilere
+   * bölünür. Pulun kendisi değişmez; yalnızca başlık ve sıra değişir, böylece
+   * öğrenilen/kilitli davranışı (blur, kilit, büyük fotoğraf) aynı kalır.
+   */
+  const kategoriGruplari = useMemo(() => {
+    if (!aktifSehir) return [];
+    return kategoriyeGoreGrupla(aktifSehir.eserler, (eser) => eser.tur).map((grup) => ({
+      ...grup,
+      ogrenilenSayi: grup.ogeler.filter((eser) => ogrenilen.has(eser.id)).length,
+    }));
+  }, [aktifSehir, ogrenilen]);
+
   // Bağlantılar: aynı baninin en az iki eseri öğrenildiyse
   const bagliBani = useMemo(() => {
     const gruplar = new Map<string, Eser[]>();
@@ -301,49 +316,73 @@ function Pullar() {
             </p>
           )}
 
-          <ul className="defter-albumu">
-            {aktifSehir.eserler.map((eser) => {
-              const acik = ogrenilen.has(eser.id);
+          {/* Kategori kırılımı: her kategori kendi başlığı ve pul sayacıyla
+              listelenir. Pul bileşeni değişmez; yalnızca gruplama değişir. */}
+          <div className="defter-kategoriler">
+            {kategoriGruplari.map((grup, sira) => {
+              const baslikId = `defter-kategori-${sira}`;
               return (
-                <li key={eser.id}>
-                  {acik ? (
-                    <button
-                      type="button"
-                      className="defter-pul defter-pul--acik"
-                      aria-expanded={acikSayfa === eser.id}
-                      aria-controls="defter-sayfa-ayrinti"
-                      onClick={() => setAcikSayfa(acikSayfa === eser.id ? null : eser.id)}
-                    >
-                      <span className="defter-pul__sarmal">
-                        <span className="defter-pul__kagit">
-                          <PulGorseli eserId={eser.id} tur={eser.tur} />
-                        </span>
-                        {muhurler[eser.id] ? (
-                          <span className="muhur-damga" aria-hidden="true">
-                            Orada bulundum
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="defter-pul__ad">
-                        {kisaAd(eser.ad)}
-                        {muhurler[eser.id] ? <span className="sr-only">, orada bulundun</span> : null}
-                      </span>
-                    </button>
-                  ) : (
-                    <div className="defter-pul defter-pul--kapali">
-                      <span className="defter-pul__kagit" aria-hidden="true">
-                        <PulGorseli eserId={eser.id} tur={eser.tur} kilitli />
-                      </span>
-                      <span className="defter-pul__ad">
-                        {kisaAd(eser.ad)}
-                        <span className="sr-only">, henüz öğrenilmedi</span>
-                      </span>
-                    </div>
-                  )}
-                </li>
+                <section
+                  key={grup.kategori}
+                  className="defter-kategori"
+                  aria-labelledby={baslikId}
+                >
+                  <h3 id={baslikId} className="defter-kategori__baslik">
+                    {grup.kategori}
+                    {' '}
+                    <span className="defter-kategori__sayac">
+                      {grup.ogrenilenSayi}/{grup.ogeler.length} pul
+                    </span>
+                  </h3>
+                  <ul className="defter-albumu">
+                    {grup.ogeler.map((eser) => {
+                      const acik = ogrenilen.has(eser.id);
+                      return (
+                        <li key={eser.id}>
+                          {acik ? (
+                            <button
+                              type="button"
+                              className="defter-pul defter-pul--acik"
+                              aria-expanded={acikSayfa === eser.id}
+                              aria-controls="defter-sayfa-ayrinti"
+                              onClick={() => setAcikSayfa(acikSayfa === eser.id ? null : eser.id)}
+                            >
+                              <span className="defter-pul__sarmal">
+                                <span className="defter-pul__kagit">
+                                  <PulGorseli eserId={eser.id} tur={eser.tur} />
+                                </span>
+                                {muhurler[eser.id] ? (
+                                  <span className="muhur-damga" aria-hidden="true">
+                                    Orada bulundum
+                                  </span>
+                                ) : null}
+                              </span>
+                              <span className="defter-pul__ad">
+                                {kisaAd(eser.ad)}
+                                {muhurler[eser.id] ? (
+                                  <span className="sr-only">, orada bulundun</span>
+                                ) : null}
+                              </span>
+                            </button>
+                          ) : (
+                            <div className="defter-pul defter-pul--kapali">
+                              <span className="defter-pul__kagit" aria-hidden="true">
+                                <PulGorseli eserId={eser.id} tur={eser.tur} kilitli />
+                              </span>
+                              <span className="defter-pul__ad">
+                                {kisaAd(eser.ad)}
+                                <span className="sr-only">, henüz öğrenilmedi</span>
+                              </span>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               );
             })}
-          </ul>
+          </div>
 
           <div id="defter-sayfa-ayrinti" aria-live="polite">
             {acikEser && (

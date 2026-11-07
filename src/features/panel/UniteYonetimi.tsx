@@ -332,7 +332,7 @@ export function UniteYonetimi() {
                   {
                     anahtar: 'aciklama',
                     baslik: 'Açıklama',
-                    icerik: (unite) => unite.aciklama ?? <span className="metin-soluk">—</span>,
+                    icerik: (unite) => unite.aciklama ?? <span className="metin-soluk">Yok</span>,
                   },
                   {
                     anahtar: 'islem',
@@ -410,7 +410,7 @@ export function UniteYonetimi() {
                 }));
               }}
               secenekler={sehirSecenekleri}
-              bosEtiket="— Şehir seçin —"
+              bosEtiket="Şehir seçin"
               hata={hatalar['unite-sehir']}
               ipucu={
                 sehirSecenekleri.length === 0

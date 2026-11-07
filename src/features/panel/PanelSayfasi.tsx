@@ -472,7 +472,7 @@ export function PanelSayfasi({ eserId }: PanelSayfasiProps) {
                     eser.yayinda ? (
                       <span className="rozet rozet--yayinda">Yayında</span>
                     ) : (
-                      <span className="rozet rozet--taslak">Taslak — yayında değil</span>
+                      <span className="rozet rozet--taslak">Taslak: yayında değil</span>
                     ),
                 },
                 {

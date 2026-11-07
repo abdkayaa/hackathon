@@ -61,7 +61,7 @@ export function BoslukDoldurEgzersizi({
     setGeriBildirim({
       tur: 'ipucu',
       baslik: 'Doğru cevap',
-      metin: `«${veri.cevap}» — şimdi devam edebilirsin.`,
+      metin: `«${veri.cevap}» doğru. Şimdi devam edebilirsin.`,
     });
   }
 

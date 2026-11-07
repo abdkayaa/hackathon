@@ -67,7 +67,7 @@ export function EserTaniEgzersizi({
       setGeriBildirim({
         tur: 'ipucu',
         baslik: 'Doğru cevap',
-        metin: `«${dogruCevap}» — betimlemedeki ayrıntılar bu esere ait. Şimdi devam edebilirsin.`,
+        metin: `«${dogruCevap}». Betimlemedeki ayrıntılar bu esere ait. Şimdi devam edebilirsin.`,
       });
       return;
     }

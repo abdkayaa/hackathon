@@ -243,8 +243,8 @@ export function DersSayfasi({ dersId, tahtaSinifKodu }: Props) {
   // Adım değişimini ekran okuyucuya duyurur; egzersiz sırası da buradadır.
   const duyuru =
     adim === 4 && toplamEgzersiz > 0
-      ? `${adim}/${ADIMLAR.length} ${bilgi.ad} — Egzersiz ${egzersizSirasi + 1}/${toplamEgzersiz}`
-      : `${adim}/${ADIMLAR.length} ${bilgi.ad} — ${bilgi.aciklama}`;
+      ? `${adim}/${ADIMLAR.length} ${bilgi.ad} · Egzersiz ${egzersizSirasi + 1}/${toplamEgzersiz}`
+      : `${adim}/${ADIMLAR.length} ${bilgi.ad} · ${bilgi.aciklama}`;
 
   const sayfaSinifi = tahtaMi ? 'ders-sayfa ders-sayfa--tahta' : 'ders-sayfa';
 

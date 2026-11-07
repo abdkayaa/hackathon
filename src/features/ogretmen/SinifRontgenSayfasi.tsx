@@ -157,7 +157,7 @@ function KulliyeDurumu({ kulliyeler }: { kulliyeler: KulliyeIlerlemesi[] }) {
         <ul className="sinif-rontgen__kulliye-liste" aria-label="Tamamlanan külliyeler">
           {tamamlanan.map((k) => (
             <li key={k.id}>
-              <span aria-hidden="true">✓</span> {k.ad} — {k.toplamDers}/{k.toplamDers} ders
+              <span aria-hidden="true">✓</span> {k.ad}: {k.toplamDers}/{k.toplamDers} ders
             </li>
           ))}
         </ul>

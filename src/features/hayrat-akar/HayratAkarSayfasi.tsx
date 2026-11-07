@@ -89,7 +89,7 @@ export function HayratAkarSayfasi() {
                 <li key={k.eserId} className={tamam ? 'ha-ozet--dogru' : 'ha-ozet--ogrenildi'}>
                   <span aria-hidden="true">{tamam ? '✓' : '↻'}</span>
                   <span>
-                    <strong>{e.kisaAd}</strong> — {ETIKET[k.dogru]}
+                    <strong>{e.kisaAd}</strong>: {ETIKET[k.dogru]}
                     <span className="sr-only">{tamam ? ' (doğru bildin)' : ' (yeni öğrendin)'}</span>
                   </span>
                 </li>

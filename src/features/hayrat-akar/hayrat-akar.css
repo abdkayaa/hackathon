@@ -1,6 +1,7 @@
 /* ===========================================================================
    Hayrat mı Akar mı? — kaydırılabilir kart oyunu
-   Hayrat: vurgu (turkuaz) · Akar: ödül (altın). Anlam her zaman metinde de var.
+   Hayrat: safran vurgu · Akar: altın ödül (DESIGN.md: tek vurgu safran).
+   Anlam her zaman metinde de var.
    =========================================================================== */
 .ha-ust {
   display: flex;
