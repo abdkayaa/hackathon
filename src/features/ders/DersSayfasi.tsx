@@ -130,21 +130,20 @@ export function DersSayfasi({ dersId, tahtaSinifKodu }: Props) {
         try {
           const gelenEser = await api.eser(gelenDers.eserId);
           if (!iptal) setEser(gelenEser);
-        } catch (eserHatasiNesnesi) {
+        } catch {
           if (!iptal) {
-            setEserHatasi(
-              eserHatasiNesnesi instanceof Error
-                ? eserHatasiNesnesi.message
-                : 'Eser bilgisi yüklenemedi',
-            );
+            // Ham fetch hatası ("FetchEvent.respondWith...") çocuğa gösterilmez.
+            setEserHatasi('Eser bilgisi şu an yüklenemedi.');
           }
         } finally {
           if (!iptal) setEserYukleniyor(false);
         }
-      } catch (dersHatasiNesnesi) {
+      } catch {
         if (iptal) return;
         setHata(
-          dersHatasiNesnesi instanceof Error ? dersHatasiNesnesi.message : 'Ders yüklenemedi',
+          typeof navigator !== 'undefined' && navigator.onLine === false
+            ? 'Ders şu an açılamadı. İnternet yoksa bu ders henüz cihaza indirilmemiş; bağlanınca yeniden dene.'
+            : 'Ders şu an yüklenemedi. Biraz sonra yeniden dene.',
         );
         setYukleniyor(false);
       }

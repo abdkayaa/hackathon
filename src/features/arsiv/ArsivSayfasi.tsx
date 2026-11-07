@@ -34,6 +34,18 @@ export function ArsivSayfasi() {
   const [tur, setTur] = useState('');
   const [arama, setArama] = useState('');
   const [gosterilen, setGosterilen] = useState(SAYFA);
+  // Çevrimdışı: liste ve künye gömülü/kalıcı önbellekte; fotoğraflar ilk kez
+  // görülürken ağdan gelir. Durumu metinle söyle (renk tek başına anlam taşımaz).
+  const [cevrimdisi, setCevrimdisi] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine);
+  useEffect(() => {
+    const guncelle = () => setCevrimdisi(!navigator.onLine);
+    window.addEventListener('online', guncelle);
+    window.addEventListener('offline', guncelle);
+    return () => {
+      window.removeEventListener('online', guncelle);
+      window.removeEventListener('offline', guncelle);
+    };
+  }, []);
 
   useEffect(() => {
     let iptal = false;
@@ -41,8 +53,8 @@ export function ArsivSayfasi() {
       .then((l) => {
         if (!iptal) setListe(l);
       })
-      .catch((e: unknown) => {
-        if (!iptal) setHata(e instanceof Error ? e.message : 'Arşiv yüklenemedi.');
+      .catch(() => {
+        if (!iptal) setHata('Arşiv şu an yüklenemedi.');
       })
       .finally(() => {
         if (!iptal) setYukleniyor(false);
@@ -199,12 +211,29 @@ export function ArsivSayfasi() {
 
       {hata ? <div className="bildirim bildirim--uyari">{hata} İnternet bağlantını kontrol et.</div> : null}
 
+      {cevrimdisi ? (
+        <div className="bildirim bildirim--uyari" role="status">
+          İnternet yok. Eser adları ve künyeler görünür; fotoğraflar internet gelince yüklenir.
+        </div>
+      ) : null}
+
       <ul className="arsiv-izgara">
         {sonuc.slice(0, gosterilen).map((e, i) => (
           <li key={e.id} className="arsiv-kart" style={{ ['--gecikme' as string]: `${(i % SAYFA) * 25}ms` }}>
             <a className="arsiv-kart__bag" href={`#/arsiv/${encodeURIComponent(e.id)}`}>
               {e.foto ? (
-                <img className="arsiv-kart__resim" src={arsivFotoUrl(e.id)} alt="" loading="lazy" decoding="async" />
+                <img
+                  className="arsiv-kart__resim"
+                  src={arsivFotoUrl(e.id)}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  onError={(olay) => {
+                    // İnternetsiz ve önbellekte yoksa kırık görsel simgesi yerine
+                    // boş bırak; kart bilgisi metinle okunur.
+                    olay.currentTarget.hidden = true;
+                  }}
+                />
               ) : (
                 <span className="arsiv-kart__resim arsiv-kart__resim--bos" aria-hidden="true" />
               )}

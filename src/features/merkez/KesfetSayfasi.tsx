@@ -26,7 +26,7 @@ export function KesfetSayfasi() {
 
       <ul className="mozaik" aria-label="Keşif alanları">
         <Kutu href="#/harita" sira={sira++} sinif="mozaik__oge--buyuk mozaik__oge--foto">
-          <Foto className="mozaik__foto" src="/gorseller/bursa-irgandi-koprusu-kapali-kopru/1.webp" />
+          <Foto className="mozaik__foto" src="/gorseller/bursa-irgandi-koprusu-kapali-kopru/k.webp" />
           <span className="mozaik__karartma" aria-hidden="true" />
           <span className="mozaik__icerik">
             <span className="mozaik__simge" aria-hidden="true">

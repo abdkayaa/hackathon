@@ -102,10 +102,11 @@ export function HaritaSayfasi() {
         // Sunucu beklenmedik gövde dönerse arayüz çökmesin: şekil doğrulanır.
         if (!iptal) setSecenekler(filtreleriCoz(ham));
       })
-      .catch((e: unknown) => {
+      .catch(() => {
         if (!iptal) {
           setSecenekler(BOS_FILTRELER);
-          setFiltreHatasi(e instanceof Error ? e.message : 'Filtre seçenekleri yüklenemedi.');
+          // Ham `fetch` hatası ("FetchEvent.respondWith...") çocuğa gösterilmez.
+          setFiltreHatasi('Filtre seçenekleri şu an yüklenemedi.');
         }
       });
     return () => {

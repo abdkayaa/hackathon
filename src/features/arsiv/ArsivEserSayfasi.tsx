@@ -34,8 +34,8 @@ export function ArsivEserSayfasi({ arsivId }: { arsivId: string }) {
         setListe(l);
         setParagraflar(p);
       })
-      .catch((e: unknown) => {
-        if (!iptal) setHata(e instanceof Error ? e.message : 'Eser yüklenemedi.');
+      .catch(() => {
+        if (!iptal) setHata('Eser şu an yüklenemedi.');
       });
     return () => {
       iptal = true;
@@ -127,7 +127,16 @@ export function ArsivEserSayfasi({ arsivId }: { arsivId: string }) {
       </a>
 
       {eser.foto ? (
-        <img className="arsiv-eser__resim" src={arsivFotoUrl(eser.id)} alt={`${eser.ad} fotoğrafı`} decoding="async" />
+        <img
+          className="arsiv-eser__resim"
+          src={arsivFotoUrl(eser.id)}
+          alt={`${eser.ad} fotoğrafı`}
+          decoding="async"
+          onError={(olay) => {
+            // İnternetsiz ve fotoğraf önbellekte yoksa kırık görsel gösterme.
+            olay.currentTarget.hidden = true;
+          }}
+        />
       ) : null}
 
       <header className="yigin" style={{ gap: 'var(--b-2)' }}>
@@ -215,7 +224,15 @@ export function ArsivEserSayfasi({ arsivId }: { arsivId: string }) {
               <li key={k.id} className="arsiv-kart">
                 <a className="arsiv-kart__bag" href={`#/arsiv/${encodeURIComponent(k.id)}`}>
                   {k.foto ? (
-                    <img className="arsiv-kart__resim" src={arsivFotoUrl(k.id)} alt="" loading="lazy" />
+                    <img
+                      className="arsiv-kart__resim"
+                      src={arsivFotoUrl(k.id)}
+                      alt=""
+                      loading="lazy"
+                      onError={(olay) => {
+                        olay.currentTarget.hidden = true;
+                      }}
+                    />
                   ) : (
                     <span className="arsiv-kart__resim arsiv-kart__resim--bos" aria-hidden="true" />
                   )}

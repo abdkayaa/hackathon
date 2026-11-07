@@ -190,8 +190,8 @@ function Pullar() {
       .then((liste) => {
         if (!iptal) setEserler(liste);
       })
-      .catch((e: unknown) => {
-        if (!iptal) setHata(e instanceof Error ? e.message : 'Eserler yüklenemedi');
+      .catch(() => {
+        if (!iptal) setHata('Eserler şu an yüklenemedi.');
       })
       .finally(() => {
         if (!iptal) setYukleniyor(false);

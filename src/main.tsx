@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { cevrimdisiHazirla } from './lib/cevrimdisi';
 import './styles/tokens.css';
 import './styles/global.css';
 
@@ -12,3 +13,9 @@ createRoot(kok).render(
     <App />
   </StrictMode>,
 );
+
+// İnternet varken ders verisini ve kapak fotoğraflarını sessizce önbelleğe al:
+// ağ kesildiğinde Keşfet, Harita, Defter ve dersler açılmaya devam eder.
+window.setTimeout(() => {
+  void cevrimdisiHazirla();
+}, 3000);
