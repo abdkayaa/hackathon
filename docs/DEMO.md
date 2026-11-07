@@ -68,7 +68,9 @@ Herkes kendi bölümünü anlatır (şartname 5.2.3). Geçiş cümlesi: *"Şimdi
 10. (Opsiyonel, 10 sn) Çocuk evde: `#/sinif` → kodu girer → "evde devam" açıklanır.
 
 > **Admin panel** (`#/panel`) şartname 5.1.1 CRUD içindir; **ana senaryoda yoktur**.
-> Jüri CRUD sorarsa: yerel `npm start` + önceden açık oturumla göster (§5).
+> Jüri CRUD sorarsa: canlıda da gösterilebilir (7 Kasım 4. tur: oturumlar Upstash
+> Redis'te, yönetim yazmaları ortak işlem günlüğünde — sunucu örnekleri arasında
+> paylaşılır). Yedek: yerel `npm start` + önceden açık oturum (§5).
 
 ## 4. Jüri 3 dakika verirse — kırpılmış plan (3:00)
 
@@ -90,7 +92,7 @@ defter, harita/Keşfet. *"Süre nedeniyle atladık; canlı üründe hepsi var."*
 |---|---|---|
 | **İnternet yok** | Sayfa açılmıyor / "Çevrimdışısın" bandı | PWA önbelleği + yerel sunucu: `npm run seed` (API kapalıyken) → `npm run build` → `npm start` → `http://127.0.0.1:8787`. En az bir ders önbellekte prova edilmiş olmalı. |
 | **Harita altlığı yok** (tile gelmiyor) | Harita boş/gri | İl–ilçe sınırları **gömülüdür**; harita yine çizilir. Cümle: "Altlık gelmezse gömülü sınırlarla çalışır." Alternatif: `#/arsiv` (633 eser) + Keşif rotası. |
-| **Admin/öğretmen girişi olmaz** (canlı oturum, ağ) | Giriş ekranı hata verir | Önceden açık oturum (demo sabahı gir, sekmeyi kapatma) → yoksa yerel `npm start` + bilinen parola → yoksa **girişsiz tahta rotası**: `#/tahta/<kod>/<dersId>` doğrudan açılır; sayaç sözlü anlatılır. Canlı admin girişine **güvenme**. |
+| **Admin/öğretmen girişi olmaz** (canlı oturum, ağ) | Giriş ekranı hata verir | Önceden açık oturum (demo sabahı gir, sekmeyi kapatma) → yoksa yerel `npm start` + bilinen parola → yoksa **girişsiz tahta rotası**: `#/tahta/<kod>/<dersId>` doğrudan açılır; sayaç sözlü anlatılır. Canlıda `curl -s …/api/saglik` → `oturumDeposu:"redis"` ve `gunluk:"redis"` ise canlı giriş/CRUD güvenilirdir (7 Kasım 4. tur); değilse canlı admin girişine güvenme. |
 | **Projeksiyon / salon** | Yazı küçük, kontrast zayıf | Tahta modu (büyük punto) + tarayıcı yakınlaştırma %125; Ayarlar → **yüksek kontrast** teması; koyu tema varsayılan. Uzun kabloya karşı HDMI + yedek dongle. |
 | **Cihaz sesi yok / sessiz salon** | "Dinle" düğmesi görünmez | Bu **arıza değil**: sessiz modda düğme çizilmez, ders ses olmadan biter. Cümle: "Dersler ses olmadan da tamamlanır." |
 | **Vercel/servis düşer** | Beyaz ekran / API hatası | Yerel `npm start` + telefon hotspot; demo verisi seed'den gelir. |
@@ -101,7 +103,7 @@ defter, harita/Keşfet. *"Süre nedeniyle atladık; canlı üründe hepsi var."*
 
 - [ ] Canlı doğrulama: `/api/eserler` **57**, `/api/dersler` **57**, `/api/yol` **3 şehir / 5 ünite**, `/arsiv/liste.json` **633**.
 - [ ] Canlı URL (https://kokavi-one.vercel.app) yeni sürümde: tahta modu var, sade harita, `/api/sor` **404**.
-- [ ] **Canlı yarışma gösterilecekse:** `curl -s https://kokavi-one.vercel.app/api/saglik` → `"depo":"redis"` olmalı. `"bellek"` görünüyorsa **gösterme**: odalar sunucu örnekleri arasında bölünür ve "Oyun bulunamadı" çıkar (Vercel'de Upstash bağlanıp deploy yenilenmeli).
+- [ ] **Canlı yarışma gösterilecekse:** `curl -s https://kokavi-one.vercel.app/api/saglik` → `"depo":"redis"` **ve** `"gunluk":"redis"` **ve** `"oturumDeposu":"redis"` olmalı. Biri `bellek`/`kapali`/`yerel` ise o katman sunucu örnekleri arasında bölünür (Vercel'de Upstash bağlanıp deploy yenilenmeli).
 - [ ] Yerel yedek: `npm run seed` (API kapalıyken) → `npm run build` → `npm start` çalışıyor.
 - [ ] Demo tarayıcı profili: ilerleme hazır (Ünite 1'de 2–3 ders bitmiş görünsün; "Derse devam" çıksın).
 - [ ] Belgeli ders (`#/ders/hatay-u1-d1`) ve belgesiz ders (`#/ders/bursa-u1-d1`) açılıyor; **yer iminde**.
@@ -116,7 +118,7 @@ defter, harita/Keşfet. *"Süre nedeniyle atladık; canlı üründe hepsi var."*
 - [ ] Tema prova: koyu + yüksek kontrast; projeksiyonda okunuyor. Yazı %125/160'ta taşma yok.
 - [ ] Klavye ile ders: Tab/Enter; odak görünür; atlama bağlantısı.
 - [ ] Sessiz mod açık/kapalı iki durumda ders bitti.
-- [ ] Admin panel **opsiyonel**: yerel giriş denendi; parola repoda/sohbette yok.
+- [ ] Admin panel **opsiyonel**: demo sabahı canlı girişi bir kez dene; `api/saglik` `oturumDeposu:"redis"` + `gunluk:"redis"` döndüğünü doğrula. Parola repoda/sohbette yok; yerel giriş yedek.
 - [ ] Ana senaryo **3:50** en az 3 kez, kırpılmış **3:00** 1 kez prova edildi.
 - [ ] İki anlatıcı geçiş cümlelerini ezberledi; "söylenmeyecek iddialar" kutusu okundu.
 - [ ] Telefon hotspot + şarj + HDMI dongle + yedek laptop hazır.
