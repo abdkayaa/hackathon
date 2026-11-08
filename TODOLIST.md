@@ -194,6 +194,7 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 - [x] **Erişilebilirlik:** Etiketli dosya düğmesi, `aria-describedby` ipucu, `role="status"`/`role="alert"` duyuruları, her görselde alt metin; yeni UI axe taramasından geçiyor (`tests/eser-formu.test.tsx`).
 - [x] **Testler:** `tests/api.test.ts` (fotoğraf yükleme/görüntüleme/silme, 401, geçersiz gövde, 404) + `tests/yonetim-gunlugu.test.ts` (iki örnek senkronu). `npm run dogrula` yeşil.
 - [x] **Belge:** `docs/API.md` yeni uçlar + veri saklama notu.
+- [x] **Yayın (canlı):** `main` push `12676c6` → Vercel production Ready. Canlı doğrulama: `/api/saglik` 200 (depo/günlük/oturum redis), `POST /api/yonetim/eserler/:id/foto` yetkisiz **401**, `GET /api/eser-foto/:id` **404** `{"hata":"Fotoğraf yok"}` → yeni sürüm ve `work_photo.foto_veri` göçü sahada çalışıyor. Panelden uçtan uca yükleme, yönetici girişiyle yapılacak son kontrol.
 
 ---
 
