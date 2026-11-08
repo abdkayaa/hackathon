@@ -692,6 +692,43 @@
   line-height: 1.4;
 }
 
+/* --- Fotoğraf yükleme (içerik yönetimi) ----------------------------------- */
+
+.panel__foto-yonetimi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--b-3);
+}
+
+.panel__foto-yukle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--b-2) var(--b-3);
+}
+
+.panel__foto-yukle .panel__ipucu {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.panel__foto-sec {
+  cursor: pointer;
+}
+
+.panel__foto-etiket {
+  display: inline-block;
+  margin-top: var(--b-1);
+  font-size: var(--yazi-xs);
+  font-weight: 700;
+  color: var(--metin-soluk);
+}
+
+.panel__foto-sil {
+  margin-top: var(--b-2);
+  width: 100%;
+}
+
 /* --- Salt okunur sergi listesi -------------------------------------------- */
 
 .panel__sergi-listesi {

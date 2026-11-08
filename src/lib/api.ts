@@ -141,6 +141,20 @@ export const yonetimApi = {
   eserSil: (id: string) =>
     iste<{ tamam: boolean }>(`/yonetim/eserler/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
+  /** İçerik yönetimi: dosyadan seçilen eser fotoğrafını yükler (data URL). */
+  eserFotografiYukle: (eserId: string, veri: string) =>
+    iste<{ id: string; eserId: string; url: string; altMetin: string; sira: number }>(
+      `/yonetim/eserler/${encodeURIComponent(eserId)}/foto`,
+      { method: 'POST', body: JSON.stringify({ veri }) },
+    ),
+
+  /** İçerik yönetimi: panelden yüklenen fotoğrafı kaldırır. */
+  eserFotografiSil: (eserId: string, fotoId: string) =>
+    iste<{ tamam: boolean }>(
+      `/yonetim/eserler/${encodeURIComponent(eserId)}/foto/${encodeURIComponent(fotoId)}`,
+      { method: 'DELETE' },
+    ),
+
   uniteKaydet: (unite: { id: string; sehirId: string; ad: string; sira: number; aciklama?: string }) =>
     iste<Unite>('/yonetim/uniteler', { method: 'POST', body: JSON.stringify(unite) }),
 

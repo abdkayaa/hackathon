@@ -9,8 +9,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
-import type { Kulliye, Sehir } from '@shared/types';
+import type { Eser, EserFotograf, Kulliye, Sehir } from '@shared/types';
 import { EserFormu } from '../src/features/panel/EserFormu';
+
+// Tarayıcıda canvas/Image kullanan küçültme adımını taklit et: testin odağı
+// yükleme akışı ve galeri yönetimi, görüntü işleme değil.
+vi.mock('../src/features/panel/gorselHazirla', () => ({
+  KABUL_EDILEN_GORSEL: 'image/jpeg,image/png,image/webp',
+  gorselHazirla: vi.fn(async () => 'data:image/webp;base64,AAAA'),
+}));
 
 const SEHIRLER: Sehir[] = [
   { id: 'bursa', ad: 'Bursa', sira: 1, aktif: true },
@@ -20,6 +27,36 @@ const SEHIRLER: Sehir[] = [
 const KULLIYELER: Kulliye[] = [
   { id: 'yesil-kulliyesi', ad: 'Yeşilcami Külliyesi', sehirId: 'bursa', bani: null, aciklama: null },
 ];
+
+/** Düzenleme kipinde sunucudan dönen en küçük eser kaydı. */
+function temelEser(fotograflar: EserFotograf[] = []): Eser {
+  return {
+    id: 'ulu-cami',
+    ad: 'Ulu Cami',
+    adEn: null,
+    sehirId: 'bursa',
+    kulliyeId: null,
+    tur: 'Cami',
+    ilce: null,
+    koordinat: null,
+    bani: null,
+    baniDonem: null,
+    yapimYili: null,
+    vakfiyeAmaci: null,
+    hizmet: null,
+    bugunNeOldu: null,
+    tarihce: null,
+    tarihceEn: null,
+    gelirDagilimiDurumu: 'belge-bulunamadi',
+    arsivNo: null,
+    kaynaklar: [],
+    dogrulamaNotu: null,
+    yayinda: true,
+    gelirKalemleri: [],
+    fotograflar,
+    sergiler: [],
+  };
+}
 
 function ciz(onListeyeDon = vi.fn()) {
   return render(
@@ -148,5 +185,81 @@ describe('EserFormu — hızlı giriş düzeni', () => {
       resultTypes: ['violations'],
     });
     expect(acik.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it('içerik yönetiminde fotoğraf yüklenir ve kaldırılır', async () => {
+    const DATA_URL = 'data:image/webp;base64,AAAA';
+    const fotograflar: EserFotograf[] = [];
+    const cagrilar: { yol: string; secenek?: RequestInit }[] = [];
+    const cevapla = (govde: unknown, durum = 200) =>
+      new Response(JSON.stringify(govde), {
+        status: durum,
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+    const orijinalFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (girdi: RequestInfo | URL, secenek?: RequestInit) => {
+      const yol = String(girdi);
+      cagrilar.push({ yol, secenek });
+      if (yol === '/api/eserler/ulu-cami') return cevapla(temelEser([...fotograflar]));
+      if (yol === '/api/yonetim/eserler/ulu-cami/foto' && secenek?.method === 'POST') {
+        const foto: EserFotograf = {
+          id: 'foto-1',
+          eserId: 'ulu-cami',
+          url: '/api/eser-foto/foto-1',
+          altMetin: 'Ulu Cami — panelden yüklenen fotoğraf 1',
+          altMetinEn: null,
+          kaynak: null,
+          lisans: null,
+          sira: 0,
+        };
+        fotograflar.push(foto);
+        return cevapla(foto, 201);
+      }
+      if (yol === '/api/yonetim/eserler/ulu-cami/foto/foto-1' && secenek?.method === 'DELETE') {
+        fotograflar.length = 0;
+        return cevapla({ tamam: true });
+      }
+      throw new Error(`Beklenmeyen istek: ${yol}`);
+    }) as typeof fetch;
+
+    try {
+      const { container } = render(
+        <EserFormu
+          eserId="ulu-cami"
+          sehirler={SEHIRLER}
+          kulliyeler={KULLIYELER}
+          onListeyeDon={vi.fn()}
+        />,
+      );
+
+      // Form sunucudan dolar; fotoğraf girişi yalnızca düzenleme kipinde görünür.
+      await screen.findByDisplayValue('Ulu Cami');
+      const girdi = container.querySelector('input[type="file"]');
+      expect(girdi).not.toBeNull();
+
+      fireEvent.change(girdi!, {
+        target: { files: [new File(['x'], 'foto.webp', { type: 'image/webp' })] },
+      });
+      await waitFor(() => expect(screen.getByText('Fotoğraf yüklendi.')).toBeInTheDocument());
+
+      const post = cagrilar.find((c) => c.secenek?.method === 'POST');
+      expect(post).toBeDefined();
+      expect(JSON.parse(String(post!.secenek!.body))).toEqual({ veri: DATA_URL });
+
+      const kaldir = await screen.findByRole('button', { name: 'Fotoğrafı kaldır' });
+
+      // Yeni fotoğraf yükleme arayüzü erişilebilirlik taramasından geçmeli.
+      const fotoAxe = await axe.run(container, {
+        rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+        resultTypes: ['violations'],
+      });
+      expect(fotoAxe.violations.map((v) => v.id)).toEqual([]);
+
+      fireEvent.click(kaldir);
+      await waitFor(() => expect(screen.getByText('Fotoğraf kaldırıldı.')).toBeInTheDocument());
+    } finally {
+      globalThis.fetch = orijinalFetch;
+    }
   });
 });

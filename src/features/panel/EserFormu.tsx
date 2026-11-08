@@ -9,16 +9,16 @@
  *  K1 kim yaptırdı · K2 neden yaptırdı · K3 kime fayda sağladı · K4 bugün ne oldu
  *
  * Bilgi Notu veri alanları: eser adı ve tarihçe Türkçe + İngilizce iki dilli
- * basılır (`adEn`, `tarihce`, `tarihceEn`). Fotoğraf galerileri ve sergi
- * bilgileri bu turda SALT OKUNUR gösterilir; görseller Vakıf Katılım'dan
- * beklenmektedir, düzenleme ekranı sonraki tura bırakılmıştır.
+ * basılır (`adEn`, `tarihce`, `tarihceEn`). Fotoğraflar dosyadan yüklenebilir
+ * (panelde küçültülür), yüklenenler kaldırılabilir; envanterden gelenler ve
+ * sergi bilgileri salt okunur kalır.
  *
  * Gelir dağılımı kuralı (PDF): "doğrulanmamış hiçbir bilgi kesin bilgi olarak
  * sunulmaz." Bu yüzden oran girilmediği sürece kayıt `belge-bulunamadi` olarak
  * işaretlenir ve arayüz bunu açıkça söyler.
  */
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import type {
   Eser,
   EserFotograf,
@@ -31,6 +31,7 @@ import type {
 } from '@shared/types';
 import { api, yonetimApi } from '../../lib/api';
 import { Alan, CokSatirliGirdi, MetinGirdisi, OnayKutusu, SecimGirdisi, type Secenek } from './Alan';
+import { KABUL_EDILEN_GORSEL, gorselHazirla } from './gorselHazirla';
 import { kimlikUret, metinVeyaNull, panelHataMesaji, sayiyaCevir, type AlanHatalari } from './yardimci';
 
 // ---------------------------------------------------------------------------
@@ -84,8 +85,9 @@ interface FormDurumu {
 }
 
 /**
- * Salt okunur ilişkili kayıtlar. Düzenlenebilir form modeline KONMAZ: bu turda
- * fotoğraf ve sergi düzenlemesi kapsam dışıdır, yalnızca gösterilir.
+ * İlişkili kayıtlar. Fotoğraflar: statik envanter fotoğrafları salt okunur,
+ * panelden yüklenenler (`/api/eser-foto/...`) kaldırılabilir. Sergiler salt
+ * okunur — envanterden gelir.
  */
 interface SaltOkunurVeri {
   fotograflar: EserFotograf[];
@@ -381,107 +383,197 @@ function doluMetin(deger: string | null | undefined): string | null {
 }
 
 /**
- * Fotoğraf ve sergi kayıtlarının SALT OKUNUR görünümü.
+ * Fotoğraf yönetimi — dosyadan yükleme ve panelden yüklenenleri kaldırma.
  *
- * Bu turda düzenleme kapsam dışıdır (görseller Vakıf Katılım'dan bekleniyor);
- * burada yalnızca kayıtlı veri gösterilir. Her `<img>` etiketlidir: `altMetin`
- * boşsa görselin bağlamını taşıyan bir metin üretilir ve eksiklik ayrıca
- * METİNLE bildirilir (SC 1.1.1, SC 1.4.1).
+ * Akış: dosya seçilir → tarayıcıda küçültülür (`gorselHazirla`) → `/api/yonetim/
+ * eserler/:id/foto`'ya data URL olarak gönderilir → eser yeniden okunur ve
+ * galeri tazelenir. Statik envanter fotoğrafları salt okunur kalır; yalnızca
+ * `/api/eser-foto/...` adresli (panelden yüklenen) fotoğraflar kaldırılabilir.
+ *
+ * Erişilebilirlik: dosya girişi etiketli bir düğmedir, ipucu `aria-describedby`
+ * ile bağlıdır; sonuç `role="status"`, hata `role="alert"` ile duyurulur.
+ * Her `<img>` etiketlidir (SC 1.1.1); alt metni eksikse bu ayrıca METİNLE
+ * bildirilir (SC 1.1.1, SC 1.4.1).
  */
-function SaltOkunurGaleri({
-  veri,
+function FotografYonetimi({
+  fotograflar,
   eserAdi,
-  yeniMi,
+  eserId,
+  yukleniyorMu,
+  onYenile,
 }: {
-  veri: SaltOkunurVeri | null;
+  fotograflar: EserFotograf[];
   eserAdi: string;
-  yeniMi: boolean;
+  eserId: string | null;
+  yukleniyorMu: boolean;
+  onYenile: () => Promise<void>;
 }) {
-  if (veri === null) {
+  const [yukleniyor, setYukleniyor] = useState(false);
+  const [silinenId, setSilinenId] = useState<string | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  const [mesaj, setMesaj] = useState<string | null>(null);
+
+  if (yukleniyorMu) {
+    return <p className="panel__salt-okunur-not">Fotoğraflar yükleniyor…</p>;
+  }
+  if (eserId === null) {
     return (
       <p className="panel__salt-okunur-not">
-        {yeniMi
-          ? 'Fotoğraf ve sergi bilgileri kayıt oluşturulduktan sonra burada salt okunur görünür.'
-          : 'Fotoğraf ve sergi bilgileri yükleniyor…'}
+        Fotoğraf eklemek için önce eseri kaydedin; kayıttan sonra dosyadan fotoğraf yükleyebilirsiniz.
       </p>
     );
   }
 
-  const fotograflar = [...veri.fotograflar].sort((a, b) => a.sira - b.sira);
-  const sergiler = veri.sergiler;
+  const dosyaSec = async (olay: ChangeEvent<HTMLInputElement>) => {
+    const girdi = olay.currentTarget;
+    const dosya = girdi.files?.[0];
+    if (!dosya) return;
 
-  if (fotograflar.length === 0 && sergiler.length === 0) {
-    return <p className="panel__salt-okunur-not">Bu eser için kayıtlı fotoğraf veya sergi yok.</p>;
-  }
+    setYukleniyor(true);
+    setHata(null);
+    setMesaj(null);
+    try {
+      const veri = await gorselHazirla(dosya);
+      await yonetimApi.eserFotografiYukle(eserId, veri);
+      await onYenile();
+      setMesaj('Fotoğraf yüklendi.');
+    } catch (hata: unknown) {
+      setHata(panelHataMesaji(hata, 'Fotoğraf yüklenemedi.'));
+    } finally {
+      setYukleniyor(false);
+      girdi.value = '';
+    }
+  };
+
+  const fotoKaldir = async (fotoId: string) => {
+    setSilinenId(fotoId);
+    setHata(null);
+    setMesaj(null);
+    try {
+      await yonetimApi.eserFotografiSil(eserId, fotoId);
+      await onYenile();
+      setMesaj('Fotoğraf kaldırıldı.');
+    } catch (hata: unknown) {
+      setHata(panelHataMesaji(hata, 'Fotoğraf kaldırılamadı.'));
+    } finally {
+      setSilinenId(null);
+    }
+  };
 
   const gosterilecekAd = doluMetin(eserAdi) ?? 'Eser';
+  const sirali = [...fotograflar].sort((a, b) => a.sira - b.sira);
 
   return (
-    <>
-      {fotograflar.length > 0 ? (
-        <div>
-          <p className="panel__alt-baslik">Fotoğraflar</p>
-          <ul className="panel__foto-listesi">
-            {fotograflar.map((foto) => {
-              const alt = doluMetin(foto.altMetin);
-              const kunye = [doluMetin(foto.kaynak), doluMetin(foto.lisans)].filter(
-                (parca): parca is string => parca !== null,
-              );
-              return (
-                <li key={foto.id} className="panel__foto-kare">
-                  <img
-                    className="panel__foto"
-                    src={foto.url}
-                    // `alt` ZORUNLU — hiçbir görsel etiketsiz kalmaz.
-                    alt={alt ?? `${gosterilecekAd} (arşiv fotoğrafı)`}
-                  />
-                  {alt === null ? (
-                    <span className="panel__foto-uyari">
-                      Alt metni eksik; görsel yayınlanmadan önce eklenmelidir.
-                    </span>
-                  ) : null}
-                  {kunye.length > 0 ? (
-                    <span className="panel__foto-kunye">{kunye.join(' · ')}</span>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+    <div className="panel__foto-yonetimi">
+      <div className="panel__foto-yukle">
+        <label className="dugme dugme--ikincil panel__foto-sec">
+          {yukleniyor ? 'Fotoğraf yükleniyor…' : 'Bilgisayardan fotoğraf seç'}
+          <input
+            type="file"
+            accept={KABUL_EDILEN_GORSEL}
+            className="sr-only"
+            disabled={yukleniyor || silinenId !== null}
+            aria-describedby="eser-foto-ipucu"
+            onChange={(e) => void dosyaSec(e)}
+          />
+        </label>
+        <p className="panel__ipucu metin-soluk" id="eser-foto-ipucu">
+          JPEG, PNG veya WebP. Tarayıcıda küçültülür (en uzun kenar 1600 px); EXIF/konum bilgisi silinir.
+        </p>
+      </div>
+
+      {hata ? (
+        <p className="bildirim bildirim--hata" role="alert">
+          {hata}
+        </p>
+      ) : null}
+      {mesaj ? (
+        <p className="bildirim bildirim--basari" role="status">
+          {mesaj}
+        </p>
       ) : null}
 
-      {sergiler.length > 0 ? (
-        <div>
-          <p className="panel__alt-baslik">Sergiler</p>
-          <ul className="panel__sergi-listesi">
-            {sergiler.map((sergi) => {
-              const adEn = doluMetin(sergi.adEn);
-              const kunye = [doluMetin(sergi.tarih), doluMetin(sergi.mekan)].filter(
-                (parca): parca is string => parca !== null,
-              );
-              const aciklama = doluMetin(sergi.aciklama);
-              return (
-                <li key={sergi.id} className="panel__sergi">
-                  <p className="panel__sergi-ad">
-                    <strong>{sergi.ad}</strong>
-                    {adEn ? (
-                      <span className="panel__sergi-ad-en" lang="en">
-                        {' '}
-                        {adEn}
-                      </span>
-                    ) : null}
-                  </p>
-                  {kunye.length > 0 ? (
-                    <p className="panel__sergi-kunye">{kunye.join(' · ')}</p>
-                  ) : null}
-                  {aciklama ? <p className="panel__sergi-aciklama">{aciklama}</p> : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-    </>
+      {sirali.length === 0 ? (
+        <p className="panel__salt-okunur-not">
+          Bu eser için kayıtlı fotoğraf yok. İlk fotoğrafı yukarıdaki düğmeyle yükleyin.
+        </p>
+      ) : (
+        <ul className="panel__foto-listesi">
+          {sirali.map((foto) => {
+            const alt = doluMetin(foto.altMetin);
+            const yuklenen = foto.url.startsWith('/api/eser-foto/');
+            const kunye = [doluMetin(foto.kaynak), doluMetin(foto.lisans)].filter(
+              (parca): parca is string => parca !== null,
+            );
+            return (
+              <li key={foto.id} className="panel__foto-kare">
+                <img
+                  className="panel__foto"
+                  src={foto.url}
+                  // `alt` ZORUNLU — hiçbir görsel etiketsiz kalmaz.
+                  alt={alt ?? `${gosterilecekAd} (fotoğraf)`}
+                />
+                {yuklenen ? <span className="panel__foto-etiket">Panelden yüklendi</span> : null}
+                {alt === null ? (
+                  <span className="panel__foto-uyari">
+                    Alt metni eksik; görsel yayınlanmadan önce eklenmelidir.
+                  </span>
+                ) : null}
+                {kunye.length > 0 ? (
+                  <span className="panel__foto-kunye">{kunye.join(' · ')}</span>
+                ) : null}
+                {yuklenen ? (
+                  <button
+                    type="button"
+                    className="dugme dugme--ikincil dugme--kucuk panel__foto-sil"
+                    disabled={silinenId !== null}
+                    onClick={() => void fotoKaldir(foto.id)}
+                  >
+                    {silinenId === foto.id ? 'Kaldırılıyor…' : 'Fotoğrafı kaldır'}
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Sergi kayıtları — envanterden gelir, salt okunur gösterilir. */
+function SergiGalerisi({ sergiler }: { sergiler: Sergi[] }) {
+  if (sergiler.length === 0) {
+    return <p className="panel__salt-okunur-not">Bu eser için kayıtlı sergi yok.</p>;
+  }
+  return (
+    <div>
+      <p className="panel__alt-baslik">Sergiler</p>
+      <ul className="panel__sergi-listesi">
+        {sergiler.map((sergi) => {
+          const adEn = doluMetin(sergi.adEn);
+          const kunye = [doluMetin(sergi.tarih), doluMetin(sergi.mekan)].filter(
+            (parca): parca is string => parca !== null,
+          );
+          const aciklama = doluMetin(sergi.aciklama);
+          return (
+            <li key={sergi.id} className="panel__sergi">
+              <p className="panel__sergi-ad">
+                <strong>{sergi.ad}</strong>
+                {adEn ? (
+                  <span className="panel__sergi-ad-en" lang="en">
+                    {' '}
+                    {adEn}
+                  </span>
+                ) : null}
+              </p>
+              {kunye.length > 0 ? <p className="panel__sergi-kunye">{kunye.join(' · ')}</p> : null}
+              {aciklama ? <p className="panel__sergi-aciklama">{aciklama}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -498,8 +590,8 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
   /** Kullanıcı kimliği elle değiştirdiyse addan türetme durur. */
   const [idElleDegisti, setIdElleDegisti] = useState(false);
   /**
-   * Fotoğraflar ve sergiler bu turda düzenlenemez; kayıttan okunup salt okunur
-   * gösterilir (görseller Vakıf Katılım'dan beklenmektedir).
+   * Fotoğraflar ve sergiler sunucudan okunur: fotoğraflar yüklenip silinebilir,
+   * sergiler salt okunur gösterilir.
    */
   const [kayitliVeri, setKayitliVeri] = useState<SaltOkunurVeri | null>(null);
   /**
@@ -655,6 +747,13 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
     } finally {
       setMesgul(false);
     }
+  };
+
+  /** Fotoğraf yükleme/silme sonrası kayıtlı ilişkili veriyi tazeler. */
+  const kayitliVeriyiTazele = async () => {
+    if (etkinId === null) return;
+    const eser = await api.eser(etkinId);
+    setKayitliVeri(saltOkunurVeri(eser));
   };
 
   const sehirSecenekleri = sehirler.map((sehir) => ({ deger: sehir.id, etiket: sehir.ad }));
@@ -841,6 +940,20 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
             />
           </Grup>
 
+          <Grup
+            baslik="Fotoğraflar ve sergiler"
+            aciklama="Dosyadan fotoğraf yükleyebilirsiniz; yüklediğiniz fotoğrafları kaldırabilirsiniz. Envanterden gelen fotoğraflar ve sergi bilgileri salt okunur."
+          >
+            <FotografYonetimi
+              fotograflar={kayitliVeri?.fotograflar ?? []}
+              eserAdi={form.ad}
+              eserId={etkinId}
+              yukleniyorMu={kayitliVeri === null && !yeniMi}
+              onYenile={kayitliVeriyiTazele}
+            />
+            <SergiGalerisi sergiler={kayitliVeri?.sergiler ?? []} />
+          </Grup>
+
           <button
             type="button"
             className="panel__ayrintilar-dugme"
@@ -992,13 +1105,6 @@ export function EserFormu({ eserId, sehirler, kulliyeler, onListeyeDon }: EserFo
                 ornek="It was commissioned in 1399 by Murad I…"
               />
             </div>
-          </Grup>
-
-          <Grup
-            baslik="Fotoğraflar ve sergiler (salt okunur)"
-            aciklama="Bu turda fotoğraf ve sergi düzenlemesi kapsam dışıdır; kayıtlı bilgiler yalnızca gösterilir. Görseller Vakıf Katılım arşivinden beklenmektedir."
-          >
-            <SaltOkunurGaleri veri={kayitliVeri} eserAdi={form.ad} yeniMi={yeniMi} />
           </Grup>
 
           <Grup

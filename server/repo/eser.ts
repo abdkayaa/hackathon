@@ -160,9 +160,13 @@ async function gelirleriGetir(eserId: string): Promise<GelirKalemi[]> {
   return satirlar.map(gelirDonustur);
 }
 
+/** Fotoğraf satırlarında SEÇİLECEK kolonlar. `foto_veri` (yüklenen data URL)
+ *  bilinçli olarak hariç: liste uçları fotoğraf verisini taşımamalı. */
+const FOTOGRAF_KOLONLARI = 'id, work_id, url, alt_metin, alt_metin_en, kaynak, lisans, sira';
+
 async function fotograflariGetir(eserId: string): Promise<EserFotograf[]> {
   const satirlar = await sorgu<FotografSatiri>(
-    `SELECT * FROM work_photo WHERE work_id = $1 ORDER BY sira, id`,
+    `SELECT ${FOTOGRAF_KOLONLARI} FROM work_photo WHERE work_id = $1 ORDER BY sira, id`,
     [eserId],
   );
   return satirlar.map(fotografDonustur);
@@ -226,7 +230,7 @@ export async function eserleriListele(
   // bölümleri hiç görünmüyordu. Tekil `eserGetir` doğru çalışıyordu.
   const tumFotograflar = await sorgu<FotografSatiri>(
     idler.length
-      ? `SELECT * FROM work_photo WHERE work_id = ANY($1::text[]) ORDER BY work_id, sira, id`
+      ? `SELECT ${FOTOGRAF_KOLONLARI} FROM work_photo WHERE work_id = ANY($1::text[]) ORDER BY work_id, sira, id`
       : `SELECT NULL WHERE FALSE`,
     idler.length ? [idler] : [],
   );
@@ -437,6 +441,71 @@ export async function fotograflariKaydet(
       [`${eserId}-f${i + 1}`, eserId, f.url, f.altMetin, f.altMetinEn ?? null, f.kaynak ?? null, f.lisans ?? null, i],
     );
   }
+}
+
+// --- Panelden yüklenen fotoğraflar (İçerik Yönetimi) ----------------------
+// Statik seed fotoğrafları `url` alanında yol taşır; panelden yüklenenler
+// `foto_veri` sütununda data URL olarak durur ve API'de kısa bir adresten
+// (`/api/eser-foto/<id>`) sunulur. Böylece 633 eserlik listeler fotoğraf
+// verisini taşımaz.
+
+/** Yüklenen fotoğrafın API'de görüneceği adres. */
+export function eserFotografUrl(id: string): string {
+  return `/api/eser-foto/${encodeURIComponent(id)}`;
+}
+
+export interface YeniEserFotografi {
+  id: string;
+  eserId: string;
+  /** data:image/webp;base64,… biçiminde (panelde küçültülür). */
+  veri: string;
+  altMetin: string;
+  sira: number;
+}
+
+/** Bir eserin fotoğraf listesinin sonuna eklenecek sıra numarası. */
+export async function eserFotografSirayiHesapla(eserId: string): Promise<number> {
+  const satir = await tekSorgu<{ sira: number | null }>(
+    `SELECT MAX(sira)::int AS sira FROM work_photo WHERE work_id = $1`,
+    [eserId],
+  );
+  return (satir?.sira ?? -1) + 1;
+}
+
+/**
+ * Yüklenen fotoğrafı ekler/günceller. Aynı işlem iki sunucu örneğinde
+ * uygulanabildiği için `id`'ye göre upsert edilir (günlük senkronu idempotent).
+ */
+export async function eserFotografEkle(g: YeniEserFotografi): Promise<void> {
+  await sorgu(
+    `INSERT INTO work_photo (id, work_id, url, foto_veri, alt_metin, alt_metin_en, kaynak, lisans, sira)
+     VALUES ($1,$2,$3,$4,$5,NULL,NULL,NULL,$6)
+     ON CONFLICT (id) DO UPDATE SET
+       foto_veri = EXCLUDED.foto_veri,
+       alt_metin = EXCLUDED.alt_metin,
+       sira = EXCLUDED.sira`,
+    [g.id, g.eserId, eserFotografUrl(g.id), g.veri, g.altMetin, g.sira],
+  );
+}
+
+/** Yüklenen fotoğrafı yalnızca ait olduğu eserden siler. */
+export async function eserFotografSil(eserId: string, fotoId: string): Promise<boolean> {
+  const db = await veritabaniAl();
+  const sonuc = await db.query(`DELETE FROM work_photo WHERE id = $1 AND work_id = $2`, [fotoId, eserId]);
+  return (sonuc.affectedRows ?? 0) > 0;
+}
+
+/** Yüklenen fotoğrafın ikili verisini döndürür (statik fotoğrafta `null`). */
+export async function eserFotografVerisiGetir(
+  fotoId: string,
+): Promise<{ veri: Buffer; tur: string } | null> {
+  const satir = await tekSorgu<{ foto_veri: string | null }>(
+    `SELECT foto_veri FROM work_photo WHERE id = $1`,
+    [fotoId],
+  );
+  const eslesme = satir?.foto_veri?.match(/^data:(image\/(?:webp|jpeg|png));base64,(.+)$/);
+  if (!eslesme) return null;
+  return { tur: eslesme[1], veri: Buffer.from(eslesme[2], 'base64') };
 }
 
 export async function eserSil(id: string): Promise<boolean> {

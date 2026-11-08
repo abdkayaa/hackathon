@@ -4,7 +4,7 @@
  */
 import { arsivEkleriListele, arsivFotoGetir, arsivMetniGetir } from '../repo/arsiv.ts';
 import type { FastifyInstance } from 'fastify';
-import { eserleriListele, eserGetir, filtreSecenekleri } from '../repo/eser.ts';
+import { eserleriListele, eserGetir, eserFotografVerisiGetir, filtreSecenekleri } from '../repo/eser.ts';
 import { sehirleriListele, uniteListele, kulliyeListele, yolIskeleti } from '../repo/yol.ts';
 import { dersleriListele, dersGetir } from '../repo/ders.ts';
 import { depoDurumu } from '../canli/depo.ts';
@@ -138,6 +138,23 @@ export async function genelUclar(app: FastifyInstance): Promise<void> {
     const eser = await eserGetir(id);
     if (!eser) return cevap.code(404).send({ hata: 'Eser bulunamadi' });
     return eser;
+  });
+
+  /**
+   * İçerik yönetiminden yüklenen eser fotoğrafı. Panel görseli data URL olarak
+   * `work_photo.foto_veri`'de tutar; burada ikili veri olarak sunulur. Fotoğraf
+   * kimliği değişmeden içerik değişmez (değişim = yeni kayıt), bu yüzden uzun
+   * önbellek güvenlidir.
+   */
+  app.get('/api/eser-foto/:id', async (istek, cevap) => {
+    const { id } = istek.params as { id: string };
+    const foto = await eserFotografVerisiGetir(id);
+    if (!foto) return cevap.code(404).send({ hata: 'Fotoğraf yok' });
+    return cevap
+      .header('Content-Type', foto.tur)
+      .header('Cache-Control', 'public, max-age=86400')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(foto.veri);
   });
 
   app.get('/api/dersler', async () => dersleriListele());

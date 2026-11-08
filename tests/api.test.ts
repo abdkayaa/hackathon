@@ -223,6 +223,132 @@ describe('yönetim: eser CRUD', () => {
   });
 });
 
+describe('yönetim: eser fotoğrafı (içerik yönetimi)', () => {
+  // Küçük ama biçimce geçerli data URL: tarayıcı tarafı gerçek görseli küçültür.
+  const FOTO = 'data:image/webp;base64,AAAA';
+  const yol = (eserId: string) => `/api/yonetim/eserler/${eserId}/foto`;
+
+  beforeAll(async () => {
+    const cevap = await app.inject({
+      method: 'POST',
+      cookies: adminCerez(),
+      url: '/api/yonetim/eserler',
+      payload: { id: 'foto-eser', ad: 'Foto Eseri', sehirId: 'bursa', tur: 'Cami', yayinda: true },
+    });
+    expect(cevap.statusCode).toBe(201);
+  });
+
+  it('kimliksiz yükleme 401 döner', async () => {
+    const cevap = await app.inject({
+      method: 'POST',
+      url: yol('foto-eser'),
+      payload: { veri: FOTO },
+    });
+    expect(cevap.statusCode).toBe(401);
+  });
+
+  it('fotoğrafı yükler; eser detayında ve genel uçta görünür', async () => {
+    const yukle = await app.inject({
+      method: 'POST',
+      cookies: adminCerez(),
+      url: yol('foto-eser'),
+      payload: { veri: FOTO },
+    });
+    expect(yukle.statusCode).toBe(201);
+    const foto = yukle.json();
+    expect(foto.id).toEqual(expect.any(String));
+    expect(foto.url).toBe(`/api/eser-foto/${foto.id}`);
+    expect(foto.sira).toBe(0);
+    expect(foto.altMetin).toContain('Foto Eseri');
+
+    const detay = await app.inject({ method: 'GET', url: '/api/eserler/foto-eser' });
+    expect(detay.statusCode).toBe(200);
+    const eser = detay.json();
+    expect(eser.fotograflar).toHaveLength(1);
+    expect(eser.fotograflar[0]).toMatchObject({ id: foto.id, url: foto.url });
+    // Yüklü veri API yanıtına sızmaz; yalnızca kısa adres döner.
+    expect(JSON.stringify(eser)).not.toContain('data:image');
+
+    const resim = await app.inject({ method: 'GET', url: foto.url });
+    expect(resim.statusCode).toBe(200);
+    expect(resim.headers['content-type']).toContain('image/webp');
+    expect(resim.rawPayload.equals(Buffer.from('AAAA', 'base64'))).toBe(true);
+  });
+
+  it('geçersiz gövdeyi reddeder: dosya olmayan adres, SVG, aşırı büyük', async () => {
+    const gecersizler = [
+      'https://ornek.org/a.jpg',
+      'data:image/svg+xml;base64,AAAA',
+      `data:image/png;base64,${'A'.repeat(2_000_001)}`,
+    ];
+    for (const veri of gecersizler) {
+      const cevap = await app.inject({
+        method: 'POST',
+        cookies: adminCerez(),
+        url: yol('foto-eser'),
+        payload: { veri },
+      });
+      expect(cevap.statusCode).toBe(400);
+    }
+  });
+
+  it('olmayan esere yükleme 404 döner', async () => {
+    const cevap = await app.inject({
+      method: 'POST',
+      cookies: adminCerez(),
+      url: yol('yok-boyle-eser'),
+      payload: { veri: FOTO },
+    });
+    expect(cevap.statusCode).toBe(404);
+    expect(cevap.json().hata).toContain('bulunamadı');
+  });
+
+  it('yüklenen fotoğrafı siler; galeriden ve genel uçtan kalkar', async () => {
+    const yukle = await app.inject({
+      method: 'POST',
+      cookies: adminCerez(),
+      url: yol('foto-eser'),
+      payload: { veri: FOTO },
+    });
+    expect(yukle.statusCode).toBe(201);
+    const { id } = yukle.json();
+
+    const sil = await app.inject({
+      method: 'DELETE',
+      cookies: adminCerez(),
+      url: `${yol('foto-eser')}/${id}`,
+    });
+    expect(sil.statusCode).toBe(200);
+
+    expect((await app.inject({ method: 'GET', url: `/api/eser-foto/${id}` })).statusCode).toBe(404);
+    const detay = await app.inject({ method: 'GET', url: '/api/eserler/foto-eser' });
+    expect(detay.json().fotograflar.some((f: { id: string }) => f.id === id)).toBe(false);
+  });
+
+  it('başka eserin fotoğrafını silmek 404 döner', async () => {
+    const yukle = await app.inject({
+      method: 'POST',
+      cookies: adminCerez(),
+      url: yol('foto-eser'),
+      payload: { veri: FOTO },
+    });
+    const { id } = yukle.json();
+    const sil = await app.inject({
+      method: 'DELETE',
+      cookies: adminCerez(),
+      url: `/api/yonetim/eserler/ipek-hani/foto/${id}`,
+    });
+    expect(sil.statusCode).toBe(404);
+    // Doğru eserden silinebilmeli: yanlış eser çağrısı kaydı bozmadı.
+    const dogru = await app.inject({
+      method: 'DELETE',
+      cookies: adminCerez(),
+      url: `${yol('foto-eser')}/${id}`,
+    });
+    expect(dogru.statusCode).toBe(200);
+  });
+});
+
 describe('gizlilik: sunucu kullanıcı verisi kabul etmez', () => {
   it('/api/yol yalnızca içerik iskeleti döner, ilerleme alanı yok', async () => {
     const cevap = await app.inject({ method: 'GET', url: '/api/yol' });

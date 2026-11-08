@@ -148,6 +148,9 @@ CREATE TABLE work_photo (
   id         TEXT PRIMARY KEY,
   work_id    TEXT NOT NULL REFERENCES work(id) ON DELETE CASCADE,
   url        TEXT NOT NULL,
+  -- Panelden yüklenen fotoğrafın data URL'i. NULL ise `url` (statik yol) kullanılır.
+  -- Var ise API'de url `/api/eser-foto/<id>` olur (bkz. routes/public.ts).
+  foto_veri  TEXT,
   alt_metin  TEXT NOT NULL,
   alt_metin_en TEXT,
   kaynak     TEXT,

@@ -54,6 +54,18 @@ export async function semaHazirMi(hedef?: PGlite): Promise<boolean> {
   }
 }
 
+/**
+ * `schema.sql` sonradan büyüdüğünde ESKİ veritabanına uygulanacak ekler.
+ *
+ * `schema.sql` yalnızca boş veritabanında çalışır (başında DROP TABLE var).
+ * Üretimdeki PGlite dökümü (`deploy/pgdata.tgz`) hazır geldiği için yeni
+ * sütunlar burada, açılışta ve IDEMPOTENT biçimde eklenir.
+ */
+async function ekSemayiGarantiEt(hedefDb: PGlite): Promise<void> {
+  // 8 Kasım 2026: İçerik yönetiminde dosyadan fotoğraf yükleme.
+  await hedefDb.exec(`ALTER TABLE work_photo ADD COLUMN IF NOT EXISTS foto_veri TEXT`);
+}
+
 /** Uygulama açılışında şemayı garanti eder (idempotent). */
 export async function semaGarantiEt(): Promise<void> {
   const hedefDb = await veritabaniAl();
@@ -62,6 +74,8 @@ export async function semaGarantiEt(): Promise<void> {
   }
   // Auth tabloları içerik seed'inden BAĞIMSIZ ve kalıcıdır (IF NOT EXISTS).
   await authSemaGarantiEt(hedefDb);
+  // Var olan veritabanlarına yeni sütunları ekle (idempotent).
+  await ekSemayiGarantiEt(hedefDb);
 }
 
 /**

@@ -22,7 +22,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { redisAyari, redisKomut } from '../redis.ts';
-import { eserKaydet, eserSil, type EserGirdisi } from '../repo/eser.ts';
+import { eserKaydet, eserSil, eserFotografEkle, eserFotografSil, type EserGirdisi } from '../repo/eser.ts';
 import { sehirKaydet, uniteKaydet, uniteSil, kulliyeKaydet } from '../repo/yol.ts';
 import { dersKaydet, dersSil, type DersGirdisi } from '../repo/ders.ts';
 import { arsivEkiKaydet, arsivEkiSil, arsivFotoKaydet } from '../repo/arsiv.ts';
@@ -39,6 +39,12 @@ import {
 export type Islem =
   | { id: string; t: 'eser-kaydet'; d: EserGirdisi }
   | { id: string; t: 'eser-sil'; d: { id: string } }
+  | {
+      id: string;
+      t: 'eser-foto';
+      d: { fotoId: string; eserId: string; veri: string; altMetin: string; sira: number };
+    }
+  | { id: string; t: 'eser-foto-sil'; d: { fotoId: string; eserId: string } }
   | { id: string; t: 'unite-kaydet'; d: Parameters<typeof uniteKaydet>[0] }
   | { id: string; t: 'unite-sil'; d: { id: string } }
   | { id: string; t: 'sehir-kaydet'; d: Parameters<typeof sehirKaydet>[0] }
@@ -110,6 +116,18 @@ export async function islemUygula(islem: Islem): Promise<void> {
       return;
     case 'eser-sil':
       await eserSil(islem.d.id);
+      return;
+    case 'eser-foto':
+      await eserFotografEkle({
+        id: islem.d.fotoId,
+        eserId: islem.d.eserId,
+        veri: islem.d.veri,
+        altMetin: islem.d.altMetin,
+        sira: islem.d.sira,
+      });
+      return;
+    case 'eser-foto-sil':
+      await eserFotografSil(islem.d.eserId, islem.d.fotoId);
       return;
     case 'unite-kaydet':
       await uniteKaydet(islem.d);

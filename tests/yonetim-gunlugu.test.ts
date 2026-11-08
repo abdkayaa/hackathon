@@ -200,6 +200,40 @@ describe('Yönetim günlüğü — iki sunucu örneği', () => {
     ilerleme = await sinifRepo.sinifIlerlemesi('QAA-2345');
     expect(ilerleme!.toplamTamamlama).toBe(2);
   });
+  it('eser fotoğrafı yükleme/silme örnek B’ye ulaşır', async () => {
+    await a.yaz({
+      t: 'eser-kaydet',
+      d: { id: 'qa-foto-eser', ad: 'QA Foto Eseri', sehirId: 'bursa', tur: 'Cami' },
+    });
+    await b.senkronize();
+    expect(await eserRepo.eserGetir('qa-foto-eser')).not.toBeNull();
+
+    const veri = 'data:image/webp;base64,AAAA';
+    await a.yaz({
+      t: 'eser-foto',
+      d: { fotoId: 'qa-foto-1', eserId: 'qa-foto-eser', veri, altMetin: 'QA foto', sira: 0 },
+    });
+    // B senkronlamadan yüklenen fotoğraf yerel veritabanında yok.
+    expect((await eserRepo.eserGetir('qa-foto-eser'))!.fotograflar).toHaveLength(0);
+
+    await b.senkronize();
+    const eserB = await eserRepo.eserGetir('qa-foto-eser');
+    expect(eserB!.fotograflar).toHaveLength(1);
+    expect(eserB!.fotograflar[0]).toMatchObject({
+      id: 'qa-foto-1',
+      url: '/api/eser-foto/qa-foto-1',
+      altMetin: 'QA foto',
+    });
+    // Data URL API yanıtına sızmaz; ikili veri ayrı repo çağrısıyla okunur.
+    expect(JSON.stringify(eserB)).not.toContain('data:image');
+    const ikili = await eserRepo.eserFotografVerisiGetir('qa-foto-1');
+    expect(ikili?.tur).toBe('image/webp');
+    expect(ikili?.veri.equals(Buffer.from('AAAA', 'base64'))).toBe(true);
+
+    await a.yaz({ t: 'eser-foto-sil', d: { fotoId: 'qa-foto-1', eserId: 'qa-foto-eser' } });
+    await b.senkronize();
+    expect((await eserRepo.eserGetir('qa-foto-eser'))!.fotograflar).toHaveLength(0);
+  });
 });
 
 describe('Atomic kayıt (transaction)', () => {

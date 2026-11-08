@@ -40,6 +40,7 @@ başlığını kullanabilir (`POST /api/auth/giris` yanıtındaki `belirtec`).
 | `GET` | `/api/kulliyeler` | `Kulliye[]` |
 | `GET` | `/api/eserler?hepsi=1&sehir=<id>` | `Eser[]` (varsayılan: yalnızca yayında) |
 | `GET` | `/api/eserler/:id` | `Eser` · 404 |
+| `GET` | `/api/eser-foto/:id` | İçerik yönetiminden yüklenen eser fotoğrafı (görsel gövde, `Cache-Control: public, max-age=86400`) · 404 |
 | `GET` | `/api/dersler` | `Ders[]` |
 | `GET` | `/api/dersler/:id` | `Ders` · 404 |
 | `GET` | `/api/arsiv/ekler` | Paneldan arşive eklenen kayıtlar (`ArsivEki[]`); sayfa statik listeyle birleştirir |
@@ -86,6 +87,8 @@ harf, bir büyük harf, bir rakam, tek karakter tekrarı değil.
 | `POST` | `/api/yonetim/eserler` | `EserGirdisi` — aşağıya bakın · **var olan kimlik → 409** (upsert yalnız PUT'ta) |
 | `PUT` | `/api/yonetim/eserler/:id` | `EserGirdisi` · 404 |
 | `DELETE` | `/api/yonetim/eserler/:id` | Gelir kalemleri, fotoğraflar, dersler CASCADE silinir |
+| `POST` | `/api/yonetim/eserler/:id/foto` | `{veri:"data:image/webp\|jpeg\|png;base64,…"}` · gövde sınırı 4 MB · dönüş `{id, eserId, url, altMetin, sira}` · 404 |
+| `DELETE` | `/api/yonetim/eserler/:eserId/foto/:fotoId` | Yüklenen fotoğrafı kaldırır (yalnızca ait olduğu eserden) · 404 |
 | `POST` | `/api/yonetim/dersler` | `DersGirdisi` — en az 1 egzersiz zorunlu · var olan kimlik → 409 |
 | `PUT` | `/api/yonetim/dersler/:id` | `DersGirdisi` · 404 |
 | `DELETE` | `/api/yonetim/dersler/:id` | — |
@@ -99,6 +102,12 @@ harf, bir büyük harf, bir rakam, tek karakter tekrarı değil.
 > istemcide küçültülür ve EXIF konumu silinir. Kayıtlar `archive_item` tablosunda,
 > fotoğraflar aynı satırda data URL olarak tutulur (statik `public/arsiv/` listesi
 > değişmez; sayfa ikisini birleştirir).
+
+> **Eser fotoğrafı (içerik yönetimi):** eser formundan yüklenen fotoğraf
+> `work_photo.foto_veri` sütununda data URL olarak tutulur; `Eser.fotograflar[].url`
+> alanı `/api/eser-foto/<id>` olur. Statik envanter fotoğrafları `url` alanında yol
+> taşımaya devam eder. Liste uçları fotoğraf verisini **taşımaz**; yalnızca adresi
+> döner. Panelden yüklenenler silinebilir, statik olanlar salt okunur.
 
 > POST = yeni kayıt; var olan kimlik 409 döner ve ESKİ kayıt korunur (sessiz
 > veri ezme yok). Ders ve eser yazımları tek transaction'dır: egzersiz/kalem

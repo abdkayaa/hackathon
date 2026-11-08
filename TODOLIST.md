@@ -185,6 +185,18 @@ Ayrıntılar [docs/GECE-RAPORU.md](docs/GECE-RAPORU.md) §21–24 ve [DESIGN.md]
 
 ---
 
+## 8 Kasım — içerik yönetiminde fotoğraf yükleme (7. tur)
+
+- [x] **Sorun:** İçerik Yönetimi → eser düzenle formunda fotoğraf yalnızca salt okunur görünüyordu ("fotoğraf ve sergi düzenlemesi kapsam dışı"). Kullanıcı dosyadan fotoğraf girişi istedi.
+- [x] **Çözüm:** Formdaki "Fotoğraflar ve sergiler" bölümüne dosya seçici eklendi (`EserFormu.tsx`): görsel tarayıcıda küçültülür (`gorselHazirla`), `POST /api/yonetim/eserler/:id/foto` ile yüklenir, `DELETE /api/yonetim/eserler/:eserId/foto/:fotoId` ile kaldırılır. Sunucu fotoğrafı `work_photo.foto_veri`'de tutar, `/api/eser-foto/:id`'den sunar (liste yanıtları fotoğraf verisi taşımaz).
+- [x] **Şema:** `work_photo.foto_veri` sütunu (`schema.sql`) + eski PGlite dökümleri için açılışta idempotent `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` (`server/db/index.ts`).
+- [x] **Yönetim günlüğü:** Yükleme/silme `eser-foto` / `eser-foto-sil` işlemleriyle Redis günlüğüne yazılır; Vercel örnekleri arasında senkronlanır.
+- [x] **Erişilebilirlik:** Etiketli dosya düğmesi, `aria-describedby` ipucu, `role="status"`/`role="alert"` duyuruları, her görselde alt metin; yeni UI axe taramasından geçiyor (`tests/eser-formu.test.tsx`).
+- [x] **Testler:** `tests/api.test.ts` (fotoğraf yükleme/görüntüleme/silme, 401, geçersiz gövde, 404) + `tests/yonetim-gunlugu.test.ts` (iki örnek senkronu). `npm run dogrula` yeşil.
+- [x] **Belge:** `docs/API.md` yeni uçlar + veri saklama notu.
+
+---
+
 ## Nasıl çalışılır
 
 ```bash

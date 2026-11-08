@@ -13,7 +13,17 @@
  * kontrol mekanizmalarından geçirilmesi beklenmektedir."
  */
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { eserKaydet, eserSil, eserGetir, type EserGirdisi } from '../repo/eser.ts';
+import { randomUUID } from 'node:crypto';
+import {
+  eserKaydet,
+  eserSil,
+  eserGetir,
+  eserFotografEkle,
+  eserFotografSil,
+  eserFotografSirayiHesapla,
+  eserFotografUrl,
+  type EserGirdisi,
+} from '../repo/eser.ts';
 import {
   uniteKaydet,
   uniteSil,
@@ -285,6 +295,62 @@ export async function yonetimUclari(app: FastifyInstance): Promise<void> {
       const silindi = await eserSil(id);
       if (!silindi) return cevap.code(404).send({ hata: 'Eser bulunamadı' });
       await gunlukYaz({ t: 'eser-sil', d: { id } });
+      return { tamam: true };
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+
+  /**
+   * Eser fotoğrafı yükleme — içerik yönetimindeki eser formundan.
+   * Panel dosyayı tarayıcıda küçültüp data URL gönderir; sunucu
+   * `work_photo.foto_veri`'ye yazar ve fotoğrafı `/api/eser-foto/<id>`'den sunar.
+   * Gövde sınırı 4 MB: panel görseli ~450 KB'a indirir.
+   */
+  app.post('/api/yonetim/eserler/:id/foto', { bodyLimit: 4 * 1024 * 1024 }, async (istek, cevap) => {
+    try {
+      const { id } = istek.params as { id: string };
+      const eser = await eserGetir(id);
+      if (!eser) return cevap.code(404).send({ hata: 'Eser bulunamadı' });
+
+      const ham = (istek.body as { veri?: unknown } | null)?.veri;
+      let veri: string | null = null;
+      try {
+        veri = fotoAyikla(ham).fotoVeri ?? null;
+      } catch (hata) {
+        // ArsivHatasi: boyut/biçim doğrulaması → 400 (ham hata metni).
+        return cevap
+          .code(400)
+          .send({ hata: hata instanceof Error ? hata.message : 'Fotoğraf doğrulanamadı.' });
+      }
+      if (veri === null) {
+        return cevap.code(400).send({ hata: 'Fotoğraf bir dosya (data URL) olmalı.' });
+      }
+
+      const sira = await eserFotografSirayiHesapla(id);
+      const fotoId = randomUUID();
+      const altMetin = `${eser.ad} — panelden yüklenen fotoğraf ${sira + 1}`;
+      await eserFotografEkle({ id: fotoId, eserId: id, veri, altMetin, sira });
+      await gunlukYaz({ t: 'eser-foto', d: { fotoId, eserId: id, veri, altMetin, sira } });
+
+      return cevap.code(201).send({
+        id: fotoId,
+        eserId: id,
+        url: eserFotografUrl(fotoId),
+        altMetin,
+        sira,
+      });
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+
+  app.delete('/api/yonetim/eserler/:eserId/foto/:fotoId', async (istek, cevap) => {
+    try {
+      const { eserId, fotoId } = istek.params as { eserId: string; fotoId: string };
+      const silindi = await eserFotografSil(eserId, fotoId);
+      if (!silindi) return cevap.code(404).send({ hata: 'Fotoğraf bulunamadı' });
+      await gunlukYaz({ t: 'eser-foto-sil', d: { fotoId, eserId } });
       return { tamam: true };
     } catch (hata) {
       return hataYanit(cevap, hata);

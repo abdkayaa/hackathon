@@ -43,12 +43,16 @@ async function semaHazirMi(hedef) {
     return false;
   }
 }
+async function ekSemayiGarantiEt(hedefDb) {
+  await hedefDb.exec(`ALTER TABLE work_photo ADD COLUMN IF NOT EXISTS foto_veri TEXT`);
+}
 async function semaGarantiEt() {
   const hedefDb = await veritabaniAl();
   if (!await semaHazirMi(hedefDb)) {
     await semaKur(hedefDb);
   }
   await authSemaGarantiEt(hedefDb);
+  await ekSemayiGarantiEt(hedefDb);
 }
 async function authSemaGarantiEt(hedef) {
   const hedefDb = hedef ?? await veritabaniAl();
@@ -246,7 +250,7 @@ async function gelirleriGetir(eserId) {
 }
 async function fotograflariGetir(eserId) {
   const satirlar = await sorgu(
-    `SELECT * FROM work_photo WHERE work_id = $1 ORDER BY sira, id`,
+    `SELECT ${FOTOGRAF_KOLONLARI} FROM work_photo WHERE work_id = $1 ORDER BY sira, id`,
     [eserId]
   );
   return satirlar.map(fotografDonustur);
@@ -291,7 +295,7 @@ async function eserleriListele(secenekler = {}) {
   }
   const idler = satirlar.map((s) => s.id);
   const tumFotograflar = await sorgu(
-    idler.length ? `SELECT * FROM work_photo WHERE work_id = ANY($1::text[]) ORDER BY work_id, sira, id` : `SELECT NULL WHERE FALSE`,
+    idler.length ? `SELECT ${FOTOGRAF_KOLONLARI} FROM work_photo WHERE work_id = ANY($1::text[]) ORDER BY work_id, sira, id` : `SELECT NULL WHERE FALSE`,
     idler.length ? [idler] : []
   );
   const fotografGruplu = /* @__PURE__ */ new Map();
@@ -418,14 +422,51 @@ async function eserKaydet(girdi) {
   if (!sonuc) throw new Error("Eser kaydedilemedi");
   return sonuc;
 }
+function eserFotografUrl(id) {
+  return `/api/eser-foto/${encodeURIComponent(id)}`;
+}
+async function eserFotografSirayiHesapla(eserId) {
+  const satir = await tekSorgu(
+    `SELECT MAX(sira)::int AS sira FROM work_photo WHERE work_id = $1`,
+    [eserId]
+  );
+  return (satir?.sira ?? -1) + 1;
+}
+async function eserFotografEkle(g) {
+  await sorgu(
+    `INSERT INTO work_photo (id, work_id, url, foto_veri, alt_metin, alt_metin_en, kaynak, lisans, sira)
+     VALUES ($1,$2,$3,$4,$5,NULL,NULL,NULL,$6)
+     ON CONFLICT (id) DO UPDATE SET
+       foto_veri = EXCLUDED.foto_veri,
+       alt_metin = EXCLUDED.alt_metin,
+       sira = EXCLUDED.sira`,
+    [g.id, g.eserId, eserFotografUrl(g.id), g.veri, g.altMetin, g.sira]
+  );
+}
+async function eserFotografSil(eserId, fotoId) {
+  const db2 = await veritabaniAl();
+  const sonuc = await db2.query(`DELETE FROM work_photo WHERE id = $1 AND work_id = $2`, [fotoId, eserId]);
+  return (sonuc.affectedRows ?? 0) > 0;
+}
+async function eserFotografVerisiGetir(fotoId) {
+  const satir = await tekSorgu(
+    `SELECT foto_veri FROM work_photo WHERE id = $1`,
+    [fotoId]
+  );
+  const eslesme = satir?.foto_veri?.match(/^data:(image\/(?:webp|jpeg|png));base64,(.+)$/);
+  if (!eslesme) return null;
+  return { tur: eslesme[1], veri: Buffer.from(eslesme[2], "base64") };
+}
 async function eserSil(id) {
   const db2 = await veritabaniAl();
   const sonuc = await db2.query(`DELETE FROM work WHERE id = $1`, [id]);
   return (sonuc.affectedRows ?? 0) > 0;
 }
+var FOTOGRAF_KOLONLARI;
 var init_eser = __esm({
   "server/repo/eser.ts"() {
     init_db();
+    FOTOGRAF_KOLONLARI = "id, work_id, url, alt_metin, alt_metin_en, kaynak, lisans, sira";
   }
 });
 
@@ -1498,6 +1539,18 @@ async function islemUygula(islem) {
     case "eser-sil":
       await eserSil(islem.d.id);
       return;
+    case "eser-foto":
+      await eserFotografEkle({
+        id: islem.d.fotoId,
+        eserId: islem.d.eserId,
+        veri: islem.d.veri,
+        altMetin: islem.d.altMetin,
+        sira: islem.d.sira
+      });
+      return;
+    case "eser-foto-sil":
+      await eserFotografSil(islem.d.eserId, islem.d.fotoId);
+      return;
     case "unite-kaydet":
       await uniteKaydet(islem.d);
       return;
@@ -1724,6 +1777,12 @@ async function genelUclar(app) {
     if (!eser) return cevap.code(404).send({ hata: "Eser bulunamadi" });
     return eser;
   });
+  app.get("/api/eser-foto/:id", async (istek, cevap) => {
+    const { id } = istek.params;
+    const foto = await eserFotografVerisiGetir(id);
+    if (!foto) return cevap.code(404).send({ hata: "Foto\u011Fraf yok" });
+    return cevap.header("Content-Type", foto.tur).header("Cache-Control", "public, max-age=86400").header("X-Content-Type-Options", "nosniff").send(foto.veri);
+  });
   app.get("/api/dersler", async () => dersleriListele());
   app.get("/api/dersler/:id", async (istek, cevap) => {
     const { id } = istek.params;
@@ -1927,6 +1986,7 @@ var init_dogrula = __esm({
 });
 
 // server/routes/admin.ts
+import { randomUUID as randomUUID4 } from "node:crypto";
 function zorunlu(deger, alan) {
   if (typeof deger !== "string" || deger.trim() === "") {
     throw new DogrulamaHatasi(`"${alan}" alan\u0131 zorunludur.`);
@@ -2135,6 +2195,48 @@ async function yonetimUclari(app) {
       return hataYanit(cevap, hata);
     }
   });
+  app.post("/api/yonetim/eserler/:id/foto", { bodyLimit: 4 * 1024 * 1024 }, async (istek, cevap) => {
+    try {
+      const { id } = istek.params;
+      const eser = await eserGetir(id);
+      if (!eser) return cevap.code(404).send({ hata: "Eser bulunamad\u0131" });
+      const ham = istek.body?.veri;
+      let veri = null;
+      try {
+        veri = fotoAyikla(ham).fotoVeri ?? null;
+      } catch (hata) {
+        return cevap.code(400).send({ hata: hata instanceof Error ? hata.message : "Foto\u011Fraf do\u011Frulanamad\u0131." });
+      }
+      if (veri === null) {
+        return cevap.code(400).send({ hata: "Foto\u011Fraf bir dosya (data URL) olmal\u0131." });
+      }
+      const sira = await eserFotografSirayiHesapla(id);
+      const fotoId = randomUUID4();
+      const altMetin = `${eser.ad} \u2014 panelden y\xFCklenen foto\u011Fraf ${sira + 1}`;
+      await eserFotografEkle({ id: fotoId, eserId: id, veri, altMetin, sira });
+      await gunlukYaz({ t: "eser-foto", d: { fotoId, eserId: id, veri, altMetin, sira } });
+      return cevap.code(201).send({
+        id: fotoId,
+        eserId: id,
+        url: eserFotografUrl(fotoId),
+        altMetin,
+        sira
+      });
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
+  app.delete("/api/yonetim/eserler/:eserId/foto/:fotoId", async (istek, cevap) => {
+    try {
+      const { eserId, fotoId } = istek.params;
+      const silindi = await eserFotografSil(eserId, fotoId);
+      if (!silindi) return cevap.code(404).send({ hata: "Foto\u011Fraf bulunamad\u0131" });
+      await gunlukYaz({ t: "eser-foto-sil", d: { fotoId, eserId } });
+      return { tamam: true };
+    } catch (hata) {
+      return hataYanit(cevap, hata);
+    }
+  });
   app.post("/api/yonetim/dersler", async (istek, cevap) => {
     try {
       const girdi = dersGirdisiDogrula(istek.body ?? {});
@@ -2291,7 +2393,7 @@ var init_admin = __esm({
 });
 
 // server/routes/auth.ts
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID5 } from "node:crypto";
 function zorunlu2(deger, alan) {
   if (typeof deger !== "string" || deger.trim() === "") {
     throw new DogrulamaHatasi2(`"${alan}" alan\u0131 zorunludur.`);
@@ -2411,7 +2513,7 @@ async function authUclari(app) {
       }
       const parolaHash = parolaHashle(parola);
       const kullanici = await kullaniciEkleHashli({
-        id: randomUUID4(),
+        id: randomUUID5(),
         email,
         ad,
         parolaHash,
